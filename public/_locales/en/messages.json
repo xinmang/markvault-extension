@@ -1,4 +1,116 @@
 {
+  "page_notes_pin": {
+    "message": "Pin"
+  },
+  "page_notes_unpin": {
+    "message": "Unpin"
+  },
+  "page_notes_edit": {
+    "message": "Edit"
+  },
+  "page_notes_save": {
+    "message": "Save note"
+  },
+  "page_notes_delete": {
+    "message": "Delete"
+  },
+  "page_notes_confirm_delete": {
+    "message": "Permanently delete this note?"
+  },
+  "page_notes_edit_full": {
+    "message": "Load the full note before editing"
+  },
+  "page_notes_readonly": {
+    "message": "Read-only access to notes. Managing notes requires bookmarks.update."
+  },
+  "page_notes_length": {
+    "message": "Enter 1 to 2,000 characters."
+  },
+  "page_notes_stale": {
+    "message": "The note or page has changed. Reopen the panel."
+  },
+  "page_notes_write_failed": {
+    "message": "Could not confirm the change. Reopen the panel to check."
+  },
+  "page_notes_quick_settings": { "message": "Quick settings" },
+  "page_notes_title": {
+    "message": "Bookmark notes"
+  },
+  "page_notes_enabled": {
+    "message": "Show notes on bookmarked pages"
+  },
+  "page_notes_help": {
+    "message": "Viewing requires bookmarks.read. Pinning, editing and deleting require bookmarks.update. Same site includes bookmarks with the same protocol, host and port as this page."
+  },
+  "page_notes_mode": {
+    "message": "Display mode"
+  },
+  "page_notes_button": {
+    "message": "Floating button"
+  },
+  "page_notes_sidebar": {
+    "message": "Sidebar"
+  },
+  "page_notes_corner": {
+    "message": "Button position"
+  },
+  "page_notes_side": {
+    "message": "Sidebar position"
+  },
+  "page_notes_left": {
+    "message": "Left"
+  },
+  "page_notes_right": {
+    "message": "Right"
+  },
+  "page_notes_top_left": {
+    "message": "Top left"
+  },
+  "page_notes_top_right": {
+    "message": "Top right"
+  },
+  "page_notes_bottom_left": {
+    "message": "Bottom left"
+  },
+  "page_notes_bottom_right": {
+    "message": "Bottom right"
+  },
+  "page_notes_scope": {
+    "message": "Notes to show"
+  },
+  "page_notes_page": {
+    "message": "Current page"
+  },
+  "page_notes_site": {
+    "message": "Same site"
+  },
+  "page_notes_pinned": {
+    "message": "Pinned"
+  },
+  "page_notes_loading": {
+    "message": "Loading notes…"
+  },
+  "page_notes_error": {
+    "message": "Could not load notes. Check your MarkVault connection and read access."
+  },
+  "page_notes_retry": {
+    "message": "Retry"
+  },
+  "page_notes_more_notes": {
+    "message": "Load more notes"
+  },
+  "page_notes_full": {
+    "message": "Show full notes"
+  },
+  "page_notes_more_bookmarks": {
+    "message": "Load more bookmarks"
+  },
+  "page_notes_empty": {
+    "message": "No bookmark notes yet"
+  },
+  "page_notes_close": {
+    "message": "Collapse notes"
+  },
   "extName": {
     "message": "MarkVault AI Bookmark Assistant",
     "description": "Extension name"

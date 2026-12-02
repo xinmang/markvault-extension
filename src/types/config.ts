@@ -7,7 +7,16 @@ export interface BookmarkSiteConfig {
   apiKey: string;
 }
 
+export interface PageNotesPreferences {
+  enabled: boolean;
+  mode: 'button' | 'sidebar';
+  corner: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+  side: 'left' | 'right';
+  scope: 'page' | 'site';
+}
+
 export interface UserPreferences {
+  pageNotes?: PageNotesPreferences;
   theme: 'light' | 'dark' | 'auto';
   themeStyle?: 'default' | 'bw' | 'tmarks';
   autoSync: boolean;

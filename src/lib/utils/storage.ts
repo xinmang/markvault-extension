@@ -1,9 +1,22 @@
+import type { QuickNoteSetting } from '@/types/page-notes';
+import type { PageNotesPreferences } from '@/types/config';
 import type { StorageConfig, AIProvider, AIConfig } from '@/types';
 import type { LegacyAIConfigFields } from '@/types/ai';
 import { NEWTAB_FOLDER_PROMPT_TEMPLATE } from '@/lib/constants/newtabPrompts';
 
 /** 默认开启网站截图的网站：帖子正文比网页样式更重要的社区 */
 export const DEFAULT_SCREENSHOT_DOMAINS = ['x.com', 'twitter.com', 'linux.do'];
+
+export function pageNotesPreferences(value?: Partial<PageNotesPreferences>): PageNotesPreferences {
+  const corner = value?.corner;
+  return {
+    enabled: value?.enabled !== false,
+    mode: value?.mode === 'sidebar' ? 'sidebar' : 'button',
+    corner: corner === 'top-left' || corner === 'top-right' || corner === 'bottom-left' ? corner : 'bottom-right',
+    side: value?.side === 'left' ? 'left' : 'right',
+    scope: value?.scope === 'site' ? 'site' : 'page',
+  };
+}
 
 const DEFAULT_CONFIG: StorageConfig = {
   aiConfig: {
@@ -52,6 +65,7 @@ const cloneDefaultConfig = (): StorageConfig => ({
   bookmarkSite: { ...DEFAULT_CONFIG.bookmarkSite },
   preferences: {
     ...DEFAULT_CONFIG.preferences,
+    pageNotes: pageNotesPreferences(),
     screenshotDomains: [...(DEFAULT_CONFIG.preferences.screenshotDomains || [])]
   }
 });
@@ -116,6 +130,7 @@ export class StorageService {
     }
 
     const preferences = { ...defaults.preferences, ...(config.preferences || {}) };
+    preferences.pageNotes = pageNotesPreferences(config.preferences?.pageNotes);
     preferences.screenshotDomains = Array.isArray(config.preferences?.screenshotDomains)
       ? normalizeScreenshotDomains(config.preferences.screenshotDomains)
       : defaults.preferences.screenshotDomains;
@@ -187,6 +202,23 @@ export class StorageService {
 
     await chrome.storage.local.set({ [this.STORAGE_KEY]: newConfig });
     this.configCache = newConfig;
+  }
+
+  /** 来自多个标签页的快捷修改串行写入，每次只合并刚选择的字段。 */
+  private static quickNoteWrite: Promise<void> = Promise.resolve();
+
+  static saveQuickNoteSetting(setting: QuickNoteSetting): Promise<PageNotesPreferences> {
+    const write = this.quickNoteWrite.then(async () => {
+      const { preferences } = await this.loadConfig();
+      const current = pageNotesPreferences(preferences.pageNotes);
+      if (!current.enabled) throw new Error('page_notes_stale');
+      if (current[setting.field] === setting.value) return current;
+      const pageNotes = { ...current, [setting.field]: setting.value };
+      await this.saveConfig({ preferences: { ...preferences, pageNotes } });
+      return pageNotes;
+    });
+    this.quickNoteWrite = write.then(() => undefined, () => undefined);
+    return write;
   }
 
   /**

@@ -2,6 +2,7 @@
  * 设置页表单类型
  */
 
+import type { PageNotesPreferences } from './config';
 import type { AIProvider } from './ai';
 
 export type ThemeMode = 'light' | 'dark' | 'auto';
@@ -47,6 +48,8 @@ export interface OptionsFormData {
   defaultCreateSnapshot: boolean;
   defaultCreateScreenshot: boolean;
   defaultIsPublic: boolean;
+
+  pageNotes: PageNotesPreferences;
 
   // 网站截图
   screenshotDomains: string[];

@@ -1,3 +1,4 @@
+import { setupPageNotes } from '../page-notes';
 /**
  * 消息处理器
  */
@@ -17,6 +18,8 @@ export function setupMessageHandler() {
     return;
   }
   (window as WindowWithFlag).__AITMARKS_CONTENT_SCRIPT_LOADED__ = true;
+
+  setupPageNotes();
 
   chrome.runtime.onMessage.addListener(
     (

@@ -1,4 +1,116 @@
 {
+  "page_notes_pin": {
+    "message": "置顶"
+  },
+  "page_notes_unpin": {
+    "message": "取消置顶"
+  },
+  "page_notes_edit": {
+    "message": "编辑"
+  },
+  "page_notes_save": {
+    "message": "保存备注"
+  },
+  "page_notes_delete": {
+    "message": "删除"
+  },
+  "page_notes_confirm_delete": {
+    "message": "永久删除这条备注？"
+  },
+  "page_notes_edit_full": {
+    "message": "请先展开完整备注"
+  },
+  "page_notes_readonly": {
+    "message": "当前密钥仅可查看备注。管理备注需要 bookmarks.update 权限。"
+  },
+  "page_notes_length": {
+    "message": "请输入 1 至 2000 个字符。"
+  },
+  "page_notes_stale": {
+    "message": "备注或页面已变化，请重新打开面板。"
+  },
+  "page_notes_write_failed": {
+    "message": "未能确认操作结果，请重新打开面板检查。"
+  },
+  "page_notes_quick_settings": { "message": "快捷设置" },
+  "page_notes_title": {
+    "message": "书签备注"
+  },
+  "page_notes_enabled": {
+    "message": "在已收藏的网页上显示备注入口"
+  },
+  "page_notes_help": {
+    "message": "查看需要 bookmarks.read 权限。置顶、编辑和删除需要 bookmarks.update 权限。选择「同一网站」时，可查看与当前页协议、主机和端口相同的已收藏书签。"
+  },
+  "page_notes_mode": {
+    "message": "显示方式"
+  },
+  "page_notes_button": {
+    "message": "悬浮按钮"
+  },
+  "page_notes_sidebar": {
+    "message": "侧边栏"
+  },
+  "page_notes_corner": {
+    "message": "按钮位置"
+  },
+  "page_notes_side": {
+    "message": "侧边栏位置"
+  },
+  "page_notes_left": {
+    "message": "左侧"
+  },
+  "page_notes_right": {
+    "message": "右侧"
+  },
+  "page_notes_top_left": {
+    "message": "左上角"
+  },
+  "page_notes_top_right": {
+    "message": "右上角"
+  },
+  "page_notes_bottom_left": {
+    "message": "左下角"
+  },
+  "page_notes_bottom_right": {
+    "message": "右下角"
+  },
+  "page_notes_scope": {
+    "message": "备注范围"
+  },
+  "page_notes_page": {
+    "message": "仅当前页"
+  },
+  "page_notes_site": {
+    "message": "同一网站"
+  },
+  "page_notes_pinned": {
+    "message": "置顶"
+  },
+  "page_notes_loading": {
+    "message": "正在读取备注…"
+  },
+  "page_notes_error": {
+    "message": "读取失败，请检查 MarkVault 连接和读取权限。"
+  },
+  "page_notes_retry": {
+    "message": "重试"
+  },
+  "page_notes_more_notes": {
+    "message": "加载更多备注"
+  },
+  "page_notes_full": {
+    "message": "查看完整备注"
+  },
+  "page_notes_more_bookmarks": {
+    "message": "加载更多书签"
+  },
+  "page_notes_empty": {
+    "message": "暂无书签备注"
+  },
+  "page_notes_close": {
+    "message": "收起备注"
+  },
   "extName": { "message": "MarkVault AI 书签助手", "description": "Extension name" },
   "extDescription": { "message": "MarkVault 智能标签推荐与书签管理工具", "description": "Extension description" },
   "settings_language": { "message": "语言设置", "description": "Language settings section" },

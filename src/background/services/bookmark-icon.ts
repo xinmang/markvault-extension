@@ -1,3 +1,4 @@
+import { StorageService } from '@/lib/utils/storage';
 import { bookmarkAPI } from '@/lib/services/bookmark-api';
 import { normalizeBookmarkUrlForMatch } from '@/lib/utils/bookmark-url';
 import { logger } from '@/lib/utils/logger';
@@ -80,6 +81,15 @@ async function showSavedIcon(tabId: number): Promise<void> {
   await chrome.action.setIcon({ tabId, imageData: await getSavedIconData() });
 }
 
+/** 与工具栏共用收藏判定。页面可能尚未注入，注入就绪后会主动请求同步。 */
+async function syncPageNotes(tabId: number, url: string, exists: boolean, version: number) {
+  const prefs = exists ? (await StorageService.loadConfig()).preferences.pageNotes : null;
+  if (iconRefreshVersions.get(tabId) !== version) return;
+  await chrome.tabs.sendMessage(tabId, {
+    type: 'PAGE_NOTES_STATE', url, preferences: prefs?.enabled ? prefs : null,
+  }, { frameId: 0 }).catch(() => undefined);
+}
+
 /**
  * 刷新指定标签页的书签状态图标。
  * API 按页面匹配键判断；响应后再次核对匹配键，防止快速跳转时写入旧状态。
@@ -109,6 +119,8 @@ export async function refreshBookmarkIconForTab(
 
     const cachedState = bookmarkIconStates.get(tabId);
     if (!forceRefresh && cachedState?.matchKey === matchKey) {
+      await syncPageNotes(tabId, url, cachedState.exists, version);
+      if (iconRefreshVersions.get(tabId) !== version) return;
       if (cachedState.exists) {
         await showSavedIcon(tabId);
       } else {
@@ -124,12 +136,13 @@ export async function refreshBookmarkIconForTab(
     }
 
     const latestTab = await chrome.tabs.get(tabId);
-    if (normalizeBookmarkUrlForMatch(latestTab.url ?? '') !== matchKey) {
+    if (iconRefreshVersions.get(tabId) !== version || normalizeBookmarkUrlForMatch(latestTab.url ?? '') !== matchKey) {
       return;
     }
 
     bookmarkIconStates.set(tabId, { matchKey, exists });
-    if (exists) {
+    await syncPageNotes(tabId, latestTab.url!, exists, version);
+    if (exists && iconRefreshVersions.get(tabId) === version) {
       await showSavedIcon(tabId);
     }
   } catch (error) {
@@ -186,6 +199,7 @@ export function setupBookmarkIconIndicator(): void {
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName === 'local' && changes.config) {
+      bookmarkIconStates.clear();
       void refreshActiveTabs(true);
     }
   });

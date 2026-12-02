@@ -1,3 +1,5 @@
+import type { NoteText } from '@/types/page-notes';
+
 /**
  * TMarks API Types
  * 对应 API_DOCUMENTATION.md 的类型定义
@@ -15,6 +17,9 @@ export interface TMarksTag {
 }
 
 export interface TMarksBookmark {
+  notes?: NoteText[];
+  note_count?: number;
+  deleted_at?: string | null;
   id: string;
   user_id: string;
   title: string;
@@ -159,6 +164,7 @@ export interface GetTagResponse {
 export interface GetUserResponse {
   data: {
     user: TMarksUser;
+    api_key?: { permissions: string[] };
   };
 }
 

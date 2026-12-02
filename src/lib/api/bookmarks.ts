@@ -3,12 +3,14 @@
  * 所有书签相关的 API 操作
  */
 
+import type { NoteText } from '@/types/page-notes';
 import { TMarksClient } from './client';
 import {
   getBookmarkUrlCandidateQuery,
   normalizeBookmarkUrlForMatch,
 } from '@/lib/utils/bookmark-url';
 import type {
+  PaginationMeta,
   GetBookmarksParams,
   GetBookmarksResponse,
   CreateBookmarkInput,
@@ -19,6 +21,8 @@ import type {
 } from './types';
 
 export class BookmarksAPI extends TMarksClient {
+  private readonly pendingMatches = new Map<string, Promise<TMarksBookmark | null>>();
+
   /**
    * 获取书签列表
    * GET /api/tab/bookmarks
@@ -33,15 +37,28 @@ export class BookmarksAPI extends TMarksClient {
    * 优先按规范化 URL 查询，再按站点或主题 ID 扩大候选范围；所有候选最终
    * 仍会比较页面匹配键，不会仅凭域名或主题 ID 判定。
    */
-  async hasMatchingUrl(url: string): Promise<boolean> {
+  async findMatchingBookmark(url: string): Promise<TMarksBookmark | null> {
     const normalizedUrl = normalizeBookmarkUrlForMatch(url);
     if (!normalizedUrl) {
-      return false;
+      return null;
     }
 
+    // 工具栏、内容脚本就绪和标签页加载完成可能同时触发，复用进行中的查询。
+    const pending = this.pendingMatches.get(normalizedUrl);
+    if (pending) return pending;
+    const search = this.searchForMatch(normalizedUrl).finally(() => this.pendingMatches.delete(normalizedUrl));
+    this.pendingMatches.set(normalizedUrl, search);
+    return search;
+  }
+
+  async hasMatchingUrl(url: string): Promise<boolean> {
+    return Boolean(await this.findMatchingBookmark(url));
+  }
+
+  private async searchForMatch(normalizedUrl: string): Promise<TMarksBookmark | null> {
     const candidateQuery = getBookmarkUrlCandidateQuery(normalizedUrl);
     const queries = Array.from(
-      new Set([normalizedUrl, candidateQuery].filter((query): query is string => Boolean(query)))
+      new Set([normalizedUrl.slice(0, 500), candidateQuery].filter((query): query is string => Boolean(query)))
     );
 
     for (const keyword of queries) {
@@ -55,13 +72,8 @@ export class BookmarksAPI extends TMarksClient {
         });
         const bookmarks = response?.data?.bookmarks ?? [];
 
-        if (
-          bookmarks.some(
-            (bookmark) => normalizeBookmarkUrlForMatch(bookmark.url) === normalizedUrl
-          )
-        ) {
-          return true;
-        }
+        const match = bookmarks.find((bookmark) => normalizeBookmarkUrlForMatch(bookmark.url) === normalizedUrl);
+        if (match) return match;
 
         cursor = response?.data?.meta?.has_more
           ? response.data.meta.next_cursor ?? undefined
@@ -69,7 +81,22 @@ export class BookmarksAPI extends TMarksClient {
       } while (cursor);
     }
 
-    return false;
+    return null;
+  }
+
+  async updateNote(id: string, fields: { content: string } | { is_pinned: boolean }): Promise<void> {
+    await this.patch(`/tab/notes/${encodeURIComponent(id)}`, fields);
+  }
+
+  async deleteNote(id: string): Promise<void> {
+    await this.delete(`/tab/notes/${encodeURIComponent(id)}`);
+  }
+
+  async getNotes(bookmarkId: string, cursor?: string) {
+    const response = await this.get<{ data: { notes: NoteText[]; meta: PaginationMeta } }>(
+      `/tab/bookmarks/${encodeURIComponent(bookmarkId)}/notes`, { page_size: 50, page_cursor: cursor }
+    );
+    return response.data;
   }
 
   /**

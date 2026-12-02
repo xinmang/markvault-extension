@@ -14,6 +14,7 @@ A Manifest V3 extension for Chrome, Edge, Brave, and Opera, with a popup, option
 ## Features
 
 - **Save pages** — edit the title, description, and tags; sync to MarkVault.
+- **Bookmark notes** — open the floating button on a saved page to read its notes. Use the gear beside the floating button or at the top of the sidebar to switch display mode and scope. Choices are saved automatically. Under **Settings → Bookmark notes**, choose a corner button or a left/right sidebar, switch between current-page and same-origin notes, or disable the feature. Requires a notes-capable MarkVault instance and `bookmarks.read` access. With `bookmarks.update` or `bookmarks.*`, you can also pin, unpin, edit and delete notes.
 - **AI assistance** — suggest tags and rewrite descriptions with separately configurable models.
 - **Tab groups** — collect the current window's tabs and reopen them later.
 - **Snapshots and screenshots** — capture page content or render social posts as clean image cards.

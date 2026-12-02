@@ -24,6 +24,8 @@ import {
   handleBookmarkNodeRemoved,
   handleBookmarkNodeMoved,
 } from './services/newtab-folder';
+import { TMarksAPIError } from '@/lib/api/client';
+import type { PageNoteMutation, PageNotesRequest, QuickNoteSetting } from '@/types/page-notes';
 import { handleExtractPageInfo } from './handlers/page-info';
 import {
   handleSaveToNewtab,
@@ -34,6 +36,7 @@ import {
 import { handleRecommendNewtabFolder } from './handlers/ai-recommend';
 import {
   refreshActiveBookmarkIcon,
+  refreshBookmarkIconForTab,
   setupBookmarkIconIndicator,
 } from './services/bookmark-icon';
 
@@ -283,6 +286,45 @@ async function handleMessage(
     .toUpperCase();
 
   switch (type) {
+    case 'PAGE_NOTES_READY':
+    case 'SET_PAGE_NOTES_SETTING':
+    case 'GET_PAGE_NOTES':
+    case 'MUTATE_PAGE_NOTE': {
+      const tabId = sender.tab?.id;
+      if (sender.frameId !== 0 || tabId === undefined || !sender.url) return { success: false };
+      const { url } = await chrome.tabs.get(tabId);
+      const request = message.payload as PageNotesRequest | undefined;
+      if (!url || !/^https?:\/\//.test(url) || request?.url !== url || new URL(sender.url).origin !== new URL(url).origin) {
+        return { success: true, data: null };
+      }
+      if (type === 'PAGE_NOTES_READY') {
+        await refreshBookmarkIconForTab(tabId, url, true);
+        return { success: true };
+      }
+      const { preferences } = await StorageService.loadConfig();
+      if (!preferences.pageNotes?.enabled) return { success: true, data: null };
+      if (type === 'SET_PAGE_NOTES_SETTING') {
+        const setting = (request as PageNotesRequest & { setting?: QuickNoteSetting }).setting;
+        if (!((setting?.field === 'scope' && (setting.value === 'page' || setting.value === 'site')) ||
+              (setting?.field === 'mode' && (setting.value === 'button' || setting.value === 'sidebar')))) {
+          return { success: false };
+        }
+        if (!await bookmarkAPI.hasMatchingUrl(url)) return { success: false };
+        const pageNotes = await StorageService.saveQuickNoteSetting(setting);
+        return { success: true, data: pageNotes };
+      }
+      if (type === 'MUTATE_PAGE_NOTE') {
+        try {
+          await bookmarkAPI.mutatePageNote(request as PageNoteMutation, preferences.pageNotes.scope);
+          return { success: true, data: true };
+        } catch (error) {
+          if (error instanceof TMarksAPIError && error.status === 403) return { success: false, error: 'page_notes_readonly' };
+          throw error;
+        }
+      }
+      return { success: true, data: await bookmarkAPI.getPageNotes(request, preferences.pageNotes.scope) };
+    }
+
     case 'EXTRACT_PAGE_INFO':
       return handleExtractPageInfo(message);
 

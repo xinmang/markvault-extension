@@ -7,6 +7,7 @@ export type SectionId =
   | 'ai-service'
   | 'tagging'
   | 'description'
+  | 'page-notes'
   | 'save-options'
   | 'screenshot'
   | 'newtab-folder'
@@ -46,6 +47,7 @@ export const SECTION_GROUPS: SectionNavGroup[] = [
     labelKey: 'options_nav_group_save',
     items: [
       { id: 'save-options', labelKey: 'options_nav_save_options' },
+      { id: 'page-notes', labelKey: 'page_notes_title' },
       { id: 'screenshot', labelKey: 'options_nav_screenshot' },
     ],
   },

@@ -5,7 +5,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAppStore } from '@/lib/store'
 import { db } from '@/lib/db'
-import type { AIProvider } from '@/types'
+import type { AIProvider, StorageConfig } from '@/types'
+import { pageNotesPreferences } from '@/lib/utils/storage'
 import type { FormDataSetter, OptionsFormData } from '@/types/form'
 import type { FormStats } from './types'
 import { configToForm, defaultForm, isFormDirty } from './mapping'
@@ -34,6 +35,25 @@ export function useFormState() {
     setSavedForm(next)
     setLoaded(true)
   }, [config])
+
+  // 网页上的快捷设置同步到已打开的设置页，同时保留用户正在编辑的其他草稿。
+  useEffect(() => {
+    const syncQuickSettings = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+      const change = changes.config
+      if (area !== 'local' || !change) return
+      const previous = pageNotesPreferences((change.oldValue as StorageConfig | undefined)?.preferences?.pageNotes)
+      const next = pageNotesPreferences((change.newValue as StorageConfig | undefined)?.preferences?.pageNotes)
+      if (previous.mode === next.mode && previous.scope === next.scope) return
+      setSavedForm((form) => ({ ...form, pageNotes: { ...form.pageNotes, mode: next.mode, scope: next.scope } }))
+      setFormDataState((form) => ({ ...form, pageNotes: {
+        ...form.pageNotes,
+        mode: form.pageNotes.mode === previous.mode ? next.mode : form.pageNotes.mode,
+        scope: form.pageNotes.scope === previous.scope ? next.scope : form.pageNotes.scope,
+      } }))
+    }
+    chrome.storage.onChanged.addListener(syncQuickSettings)
+    return () => chrome.storage.onChanged.removeListener(syncQuickSettings)
+  }, [])
 
   /** 支持传入部分字段或更新函数 */
   const setFormData: FormDataSetter = useCallback((updater) => {

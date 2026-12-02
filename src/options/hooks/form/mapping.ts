@@ -2,7 +2,7 @@
  * 存储配置 ⇄ 设置页表单 的双向映射（纯函数，便于测试）
  */
 
-import { StorageService, normalizeScreenshotDomains } from '@/lib/utils/storage'
+import { StorageService, normalizeScreenshotDomains, pageNotesPreferences } from '@/lib/utils/storage'
 import { DEFAULT_PROMPT_TEMPLATE } from '@/lib/constants/prompts'
 import { NEWTAB_FOLDER_PROMPT_TEMPLATE } from '@/lib/constants/newtabPrompts'
 import { DESCRIPTION_PROMPT_TEMPLATE } from '@/lib/services/description-generator'
@@ -51,6 +51,7 @@ export function configToForm(config: StorageConfig): OptionsFormData {
     defaultCreateScreenshot: preferences.defaultCreateScreenshot ?? false,
     defaultIsPublic: preferences.defaultIsPublic ?? true,
 
+    pageNotes: pageNotesPreferences(preferences.pageNotes),
     screenshotDomains: normalizeScreenshotDomains(preferences.screenshotDomains ?? []),
     screenshotTheme: preferences.screenshotTheme ?? 'auto',
 
@@ -100,6 +101,7 @@ export function formToConfig(form: OptionsFormData, current: StorageConfig): Sto
       defaultCreateSnapshot: form.defaultCreateSnapshot,
       defaultCreateScreenshot: form.defaultCreateScreenshot,
       defaultIsPublic: form.defaultIsPublic,
+      pageNotes: form.pageNotes,
       screenshotDomains: normalizeScreenshotDomains(form.screenshotDomains),
       screenshotTheme: form.screenshotTheme,
       enableNewtabAI: form.enableNewtabAI,
@@ -123,6 +125,11 @@ export function isFormDirty(form: OptionsFormData, saved: OptionsFormData): bool
   return (Object.keys(form) as Array<keyof OptionsFormData>).some((key) => {
     const a = form[key]
     const b = saved[key]
+    if (key === 'pageNotes') {
+      return (Object.keys(form.pageNotes) as Array<keyof typeof form.pageNotes>).some(
+        (field) => form.pageNotes[field] !== saved.pageNotes[field]
+      )
+    }
     if (Array.isArray(a) && Array.isArray(b)) {
       return a.length !== b.length || a.some((item, index) => item !== b[index])
     }

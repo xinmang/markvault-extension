@@ -17,6 +17,7 @@ import { AIServiceSection } from './components/sections/AIServiceSection';
 import { TaggingSection } from './components/sections/TaggingSection';
 import { DescriptionSection } from './components/sections/DescriptionSection';
 import { SaveOptionsSection } from './components/sections/SaveOptionsSection';
+import { PageNotesSection } from './components/sections/PageNotesSection';
 import { ScreenshotSection } from './components/sections/ScreenshotSection';
 import { NewTabFolderSection } from './components/sections/NewTabFolderSection';
 import { AppearanceSection } from './components/sections/AppearanceSection';
@@ -205,6 +206,10 @@ export function Options() {
                 defaultCreateScreenshot={formData.defaultCreateScreenshot}
                 patch={patch}
               />
+            )}
+
+            {section === 'page-notes' && (
+              <PageNotesSection value={formData.pageNotes} onChange={(pageNotes) => patch({ pageNotes })} />
             )}
 
             {section === 'screenshot' && (

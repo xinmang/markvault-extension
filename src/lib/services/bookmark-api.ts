@@ -8,6 +8,9 @@ import { AppError } from '@/types';
 import { t } from '@/lib/i18n';
 import { StorageService } from '@/lib/utils/storage';
 import { createTMarksClient, type TMarksBookmark, type TMarksTag } from '@/lib/api';
+import { canManageBookmarkNotes, mutatePageNote, readPageNotes } from './page-notes';
+import type { PageNoteMutation, PageNotesRequest } from '@/types/page-notes';
+import type { PageNotesPreferences } from '@/types/config';
 import { logger } from '@/lib/utils/logger';
 import { normalizeApiUrl } from '@/lib/constants/urls';
 import type { BookmarkScreenshot, UploadScreenshotRequest } from '@/lib/api/screenshots';
@@ -202,6 +205,23 @@ export class BookmarkAPIClient {
   async hasMatchingUrl(url: string): Promise<boolean> {
     const client = await this.ensureClient();
     return client.bookmarks.hasMatchingUrl(url);
+  }
+
+  async getPageNotes(request: PageNotesRequest, scope: PageNotesPreferences['scope']) {
+    const client = await this.ensureClient();
+    const data = await readPageNotes(client.bookmarks, request, scope);
+    if (data && !request.bookmarkId && !request.cursor) {
+      // /me 需要 user.read，自定义密钥即使没有该权限也可能有修改书签的权限。
+      const me = await client.user.getMe().catch(() => undefined);
+      data.canManage = canManageBookmarkNotes(me?.data.api_key?.permissions);
+    }
+    return data;
+  }
+
+  async mutatePageNote(request: PageNoteMutation, scope: PageNotesPreferences['scope']) {
+    const client = await this.ensureClient();
+    await mutatePageNote(client.bookmarks, request, scope);
+    await this.notifyWebAppDataChanged();
   }
 
   /**
