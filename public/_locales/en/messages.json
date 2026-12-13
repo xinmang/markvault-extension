@@ -1,4 +1,12 @@
 {
+  "page_notes_placeholder": { "message": "Add a private note to this page…" },
+  "page_notes_add": { "message": "Add note" },
+  "page_notes_no_append": { "message": "Adding notes requires bookmarks.note." },
+  "page_notes_source_user": { "message": "You" },
+  "page_notes_source_agent": { "message": "Agent / API" },
+  "popup_private_note": { "message": "Private note (optional)" },
+  "popup_private_note_hint": { "message": "Only you can see this note. For saved pages, only the note is added." },
+  "popup_note_not_saved": { "message": "Bookmark saved. Note creation could not be confirmed." },
   "import_newtab_local_only": { "message": "Bookmarks are saved only to the local MarkVault folder in your browser, not to your MarkVault server." },
   "page_notes_pin": {
     "message": "Pin"
@@ -22,7 +30,7 @@
     "message": "Load the full note before editing"
   },
   "page_notes_readonly": {
-    "message": "Read-only access to notes. Managing notes requires bookmarks.update."
+    "message": "Pinning, editing and deleting notes require bookmarks.update."
   },
   "page_notes_length": {
     "message": "Enter 1 to 2,000 characters."
@@ -41,7 +49,7 @@
     "message": "Show notes on bookmarked pages"
   },
   "page_notes_help": {
-    "message": "Viewing requires bookmarks.read. Pinning, editing and deleting require bookmarks.update. Same site includes bookmarks with the same protocol, host and port as this page."
+    "message": "Viewing requires bookmarks.read, adding requires bookmarks.note, and editing existing notes requires bookmarks.update. Same site includes bookmarks with the same protocol, host and port. New notes always go to the current page."
   },
   "page_notes_mode": {
     "message": "Display mode"

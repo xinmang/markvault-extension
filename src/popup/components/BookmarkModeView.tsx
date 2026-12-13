@@ -5,6 +5,7 @@
 import type { PageInfo, ExistingTag, TagSuggestion } from '@/types';
 import type { TagTheme } from '@/lib/utils/tagStyles';
 import type { DescriptionStatus } from '@/lib/store/actions/recommend';
+import { PRIVATE_NOTE_LIMIT } from '@/types/page-notes';
 import { TagList } from '@/components/TagList';
 import { PageInfoCard } from '@/components/PageInfoCard';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
@@ -13,6 +14,10 @@ import { t } from '@/lib/i18n';
 
 interface BookmarkModeViewProps {
   currentPage: PageInfo | null;
+  privateNote: string;
+  privateNoteLength: number;
+  onPrivateNoteChange: (value: string) => void;
+  isSaving: boolean;
   recommendedTags: TagSuggestion[];
   existingTags: ExistingTag[];
   selectedTags: string[];
@@ -47,6 +52,10 @@ interface BookmarkModeViewProps {
 
 export function BookmarkModeView({
   currentPage,
+  privateNote,
+  privateNoteLength,
+  onPrivateNoteChange,
+  isSaving,
   recommendedTags,
   existingTags,
   selectedTags,
@@ -78,6 +87,7 @@ export function BookmarkModeView({
   onApplyDescription,
   onThumbnailChange,
 }: BookmarkModeViewProps) {
+  const noteTooLong = privateNoteLength > PRIVATE_NOTE_LIMIT;
   return (
     <>
       {/* AI 推荐中 Loading */}
@@ -182,6 +192,36 @@ export function BookmarkModeView({
             </div>
           )}
           <PageInfoCard title={currentPage.title} url={currentPage.url} description={currentPage.description} thumbnail={includeThumbnail ? currentPage.thumbnail : undefined} thumbnails={includeThumbnail ? currentPage.thumbnails : undefined} favicon={currentPage.favicon} onThumbnailChange={onThumbnailChange} />
+          <div className="mt-3 border-t border-[var(--tab-popup-border)] pt-2.5">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label htmlFor="private-note" className="text-xs font-semibold text-[var(--tab-popup-text)]">
+                {t('popup_private_note')}
+              </label>
+              <span className={`text-[11px] tabular-nums ${noteTooLong ? 'text-[var(--tab-message-danger-icon)]' : 'text-[var(--tab-popup-text-muted)]'}`}>
+                {privateNoteLength} / {PRIVATE_NOTE_LIMIT}
+              </span>
+            </div>
+            <textarea
+              id="private-note"
+              rows={2}
+              value={privateNote}
+              onChange={(event) => onPrivateNoteChange(event.target.value)}
+              disabled={isSaving}
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={noteTooLong}
+              aria-describedby={noteTooLong ? 'private-note-hint private-note-error' : 'private-note-hint'}
+              className="block w-full resize-y rounded-xl border border-[var(--tab-popup-input-border)] bg-[var(--tab-popup-input-bg)] px-3 py-2 text-sm text-[var(--tab-popup-input-text)] focus:border-[var(--tab-popup-input-focus-border)] focus:outline-none focus:ring-2 focus:ring-[var(--tab-popup-input-focus-ring)] disabled:opacity-60"
+            />
+            <p id="private-note-hint" className="mt-1 text-[11px] leading-4 text-[var(--tab-popup-text-muted)]">
+              {t('popup_private_note_hint')}
+            </p>
+            {noteTooLong && (
+              <p id="private-note-error" role="alert" className="mt-1 text-xs text-[var(--tab-message-danger-icon)]">
+                {t('page_notes_length')}
+              </p>
+            )}
+          </div>
         </section>
       )}
 

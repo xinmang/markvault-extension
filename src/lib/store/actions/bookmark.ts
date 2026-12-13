@@ -2,12 +2,16 @@
  * 书签保存相关 actions
  */
 
-import type { Message } from '@/types';
+import type { BookmarkInput, Message, MessageResponse, SaveResult } from '@/types';
 import type { ExistingBookmarkData } from '@/lib/services/bookmark-api';
 import { t } from '@/lib/i18n';
 import { resolveScreenshotTheme } from '@/lib/utils/screenshot-prefs';
+import { PRIVATE_NOTE_LIMIT } from '@/types/page-notes';
 
 export interface BookmarkActions {
+  /** 草稿仅驻留在弹窗内存中，避免混入用于 AI 请求的页面信息。 */
+  privateNote: string;
+  setPrivateNote: (value: string) => void;
   existingBookmark: ExistingBookmarkData | null;
   setExistingBookmark: (bookmark: ExistingBookmarkData | null) => void;
   saveBookmark: () => Promise<void>;
@@ -19,11 +23,17 @@ export interface BookmarkActions {
 }
 
 export const createBookmarkActions = (set: any, get: any): BookmarkActions => ({
+  privateNote: '',
+  setPrivateNote: (privateNote) => set({ privateNote }),
   existingBookmark: null,
   setExistingBookmark: (bookmark) => set({ existingBookmark: bookmark }),
 
   saveBookmark: async () => {
-    const { currentPage, selectedTags, includeThumbnail, createSnapshot, createScreenshot, isPublic, config } = get();
+    const {
+      currentPage, pageRevision, selectedTags, includeThumbnail, createSnapshot, createScreenshot,
+      isPublic, config, isSaving, privateNote: draft,
+    } = get();
+    if (isSaving) return;
 
     if (!currentPage) {
       set({ error: t('error_no_page_info') });
@@ -35,12 +45,18 @@ export const createBookmarkActions = (set: any, get: any): BookmarkActions => ({
       return;
     }
 
+    const privateNote = draft.trim();
+    if ([...privateNote].length > PRIVATE_NOTE_LIMIT) {
+      set({ error: t('page_notes_length') });
+      return;
+    }
+
     const startTime = Date.now();
 
     try {
-      set({ isLoading: true, isSaving: true, error: null });
+      set({ isLoading: true, isSaving: true, error: null, successMessage: null });
 
-      const result = await chrome.runtime.sendMessage<Message, any>({
+      const result = await chrome.runtime.sendMessage<Message<BookmarkInput>, MessageResponse<SaveResult> & SaveResult>({
         type: 'SAVE_BOOKMARK',
         payload: {
           url: currentPage.url,
@@ -51,20 +67,22 @@ export const createBookmarkActions = (set: any, get: any): BookmarkActions => ({
           createSnapshot,
           createScreenshot,
           screenshotTheme: resolveScreenshotTheme(config?.preferences?.screenshotTheme),
-          is_public: isPublic
+          is_public: isPublic,
+          ...(privateNote ? { privateNote } : {}),
         }
       });
 
-      // Background returns { success: true, data: saveResult }
-      const saveResult = result?.data || result;
+      // 切换页面后，即使又回到相同网址，也不能清除新草稿或覆盖新提示。
+      if (get().pageRevision !== pageRevision) return;
+      const saveResult = result?.data ?? result;
 
       const endTime = Date.now();
       const elapsedMs = endTime - startTime;
       const formattedSeconds = (elapsedMs / 1000).toFixed(2);
 
-      if (!saveResult?.success && saveResult?.success !== undefined) {
+      if (!result?.success || !saveResult?.success) {
         set({
-          error: `${saveResult.message || saveResult.error || t('error_save_failed')}（${formattedSeconds}s）`,
+          error: `${saveResult?.message || saveResult?.error || t('error_save_failed')}（${formattedSeconds}s）`,
           isLoading: false,
           isSaving: false,
           lastSaveDurationMs: elapsedMs
@@ -72,7 +90,7 @@ export const createBookmarkActions = (set: any, get: any): BookmarkActions => ({
         return;
       }
 
-      if (saveResult?.existingBookmark) {
+      if (!privateNote && saveResult.existingBookmark) {
         set({
           existingBookmark: saveResult.existingBookmark,
           isLoading: false,
@@ -82,54 +100,45 @@ export const createBookmarkActions = (set: any, get: any): BookmarkActions => ({
         return;
       }
 
-      let toastMessage: string;
+      // 只有后台确认保存后才丢弃已提交的草稿，离线排队不能确认备注写入。
+      const noteError = saveResult.noteError ?? (privateNote && (saveResult.offline || saveResult.existingBookmark)
+        ? 'page_notes_write_failed' : undefined);
+      const offlineMessage = saveResult.offline ? saveResult.message || t('msg_bookmark_offline_saved') : null;
+      const warnings = [
+        noteError && offlineMessage,
+        noteError ? `${t('popup_note_not_saved')} ${t(noteError)}` : null,
+        saveResult.snapshotError ? t('error_snapshot_upload', saveResult.snapshotError) : null,
+        saveResult.screenshotError
+          ? t('error_screenshot_upload', saveResult.screenshotError === 'NO_CONTENT' ? t('popup_screenshot_no_content') : saveResult.screenshotError)
+          : null,
+      ].filter(Boolean).join('；');
+      const toastMessage = offlineMessage
+        ? `${offlineMessage}（${formattedSeconds}s）`
+        : `✅ ${t('success')}!（${formattedSeconds}s）`;
+      set({
+        isLoading: false,
+        isSaving: false,
+        lastSaveDurationMs: elapsedMs,
+        error: warnings || null,
+        successMessage: noteError ? null : toastMessage,
+        ...(!noteError && get().privateNote === draft ? { privateNote: '' } : {}),
+      });
+      if (noteError) return;
 
-      if (saveResult?.offline) {
-        toastMessage = `${saveResult.message || t('msg_bookmark_offline_saved')}（${formattedSeconds}s）`;
-        set({
-          successMessage: toastMessage,
-          isLoading: false,
-          isSaving: false,
-          lastSaveDurationMs: elapsedMs
-        });
+      chrome.notifications.create({
+        type: 'basic',
+        iconUrl: '/icons/icon-128.png',
+        title: t('extName'),
+        message: offlineMessage ? toastMessage : `"${currentPage.title}" ${t('success')}（${formattedSeconds}s）`
+      });
 
-        chrome.notifications.create({
-          type: 'basic',
-          iconUrl: '/icons/icon-128.png',
-          title: t('extName'),
-          message: `${saveResult.message || t('msg_bookmark_offline_saved')}（${formattedSeconds}s）`
-        });
-      } else {
-        toastMessage = `✅ ${t('success')}!（${formattedSeconds}s）`;
-        set({
-          successMessage: toastMessage,
-          isLoading: false,
-          isSaving: false,
-          lastSaveDurationMs: elapsedMs,
-          // 书签已保存，分别提示两种媒体的失败原因。
-          error: [
-            saveResult?.snapshotError ? t('error_snapshot_upload', saveResult.snapshotError) : null,
-            saveResult?.screenshotError
-              ? t('error_screenshot_upload', saveResult.screenshotError === 'NO_CONTENT' ? t('popup_screenshot_no_content') : saveResult.screenshotError)
-              : null,
-          ].filter(Boolean).join('；') || null
-        });
-
-        chrome.notifications.create({
-          type: 'basic',
-          iconUrl: '/icons/icon-128.png',
-          title: t('extName'),
-          message: `"${currentPage.title}" ${t('success')}（${formattedSeconds}s）`
-        });
-      }
-
-      const toastSnapshot = toastMessage;
       setTimeout(() => {
-        if (get().successMessage === toastSnapshot) {
+        if (get().pageRevision === pageRevision && get().successMessage === toastMessage) {
           set({ successMessage: null });
         }
       }, 2000);
     } catch (error) {
+      if (get().pageRevision !== pageRevision) return;
       const failureTime = Date.now();
       const elapsedMs = failureTime - startTime;
       const formattedSeconds = (elapsedMs / 1000).toFixed(2);

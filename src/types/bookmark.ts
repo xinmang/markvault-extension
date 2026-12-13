@@ -39,6 +39,8 @@ export interface BookmarkInput {
   /** 截图使用的配色，由弹窗按系统主题解析 */
   screenshotTheme?: 'light' | 'dark';
   is_public?: boolean;
+  /** 仅随收藏消息提交，由后台单独追加为私人备注。 */
+  privateNote?: string;
 }
 
 export interface SaveResult {
@@ -54,6 +56,8 @@ export interface SaveResult {
     created_at: string;
     needsDialog?: boolean;
   };
+  /** 书签已保存，但未确认私人备注写入成功。 */
+  noteError?: 'page_notes_no_append' | 'page_notes_write_failed' | 'page_notes_length';
   offline?: boolean;
   message?: string;
   /** 书签已保存但截图生成或上传失败时的原因 */

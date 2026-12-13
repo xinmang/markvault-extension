@@ -1,5 +1,6 @@
 import type {
   BookmarkInput,
+  SaveResult,
   Tag,
   Bookmark,
   ErrorCode
@@ -8,14 +9,16 @@ import { AppError } from '@/types';
 import { t } from '@/lib/i18n';
 import { StorageService } from '@/lib/utils/storage';
 import { createTMarksClient, type TMarksBookmark, type TMarksTag } from '@/lib/api';
-import { canManageBookmarkNotes, mutatePageNote, readPageNotes } from './page-notes';
-import type { PageNoteMutation, PageNotesRequest } from '@/types/page-notes';
+import { hasPermission } from '@/lib/api/permissions';
+import { TMarksAPIError } from '@/lib/api/client';
+import { appendPageNote, canManageBookmarkNotes, mutatePageNote, noteContent, readPageNotes } from './page-notes';
+import type { PageNoteAppend, PageNoteMutation, PageNotesRequest } from '@/types/page-notes';
 import type { PageNotesPreferences } from '@/types/config';
 import { logger } from '@/lib/utils/logger';
+import { notifyMarkVaultChanged } from '@/lib/utils/markvault-events';
 import { normalizeApiUrl } from '@/lib/constants/urls';
 import type { BookmarkScreenshot, UploadScreenshotRequest } from '@/lib/api/screenshots';
 
-import { notifyMarkVaultChanged } from '@/lib/utils/markvault-events';
 export interface ExistingBookmarkData {
   id: string;
   title: string;
@@ -193,9 +196,17 @@ export class BookmarkAPIClient {
     if (data && !request.bookmarkId && !request.cursor) {
       // /me 需要 user.read，自定义密钥即使没有该权限也可能有修改书签的权限。
       const me = await client.user.getMe().catch(() => undefined);
-      data.canManage = canManageBookmarkNotes(me?.data.api_key?.permissions);
+      const permissions = me?.data?.api_key?.permissions;
+      data.canManage = canManageBookmarkNotes(permissions);
+      data.canAppend = hasPermission(permissions, 'bookmarks.note');
     }
     return data;
+  }
+
+  async appendPageNote(request: PageNoteAppend) {
+    const client = await this.ensureClient();
+    await appendPageNote(client.bookmarks, request);
+    await this.notifyWebAppDataChanged();
   }
 
   async mutatePageNote(request: PageNoteMutation, scope: PageNotesPreferences['scope']) {
@@ -211,6 +222,7 @@ export class BookmarkAPIClient {
     id: string; 
     isExisting?: boolean; 
     existingBookmark?: ExistingBookmarkData;
+    noteError?: SaveResult['noteError'];
   }> {
     const client = await this.ensureClient();
 
@@ -225,17 +237,11 @@ export class BookmarkAPIClient {
       is_public: bookmark.is_public ?? true  // 默认公开，与前端保持一致
     };
 
-    // 打印请求数据用于调试
-    logger.log('[BookmarkAPI] addBookmark 请求数据:', JSON.stringify(requestData, null, 2));
-
     try {
       // 直接传标签名称，让后端自动创建或链接标签
       const response = await client.bookmarks.createBookmark(requestData);
 
-      logger.log('[BookmarkAPI] addBookmark 响应:', JSON.stringify(response, null, 2));
-
-      if (!response.data.bookmark) {
-        logger.error('[BookmarkAPI] addBookmark 失败: 响应中没有 bookmark 数据', response);
+      if (!response.data?.bookmark?.id) {
         throw new AppError(
           'BOOKMARK_SITE_ERROR' as ErrorCode,
           'Failed to add bookmark: No data returned'
@@ -245,6 +251,20 @@ export class BookmarkAPIClient {
       // MarkVault 对已收藏的网址返回 already_exists 且不修改原书签（旧版接口用 meta.code 表示），
       // 交给“书签已存在”对话框让用户选择更新标签、描述或补充快照与截图
       const isExisting = response.data.already_exists === true || response.meta?.code === 'BOOKMARK_EXISTS';
+      // 独立请求只携带正文，即使书签公开，备注也不进入描述、标签或网页截图。
+      if (bookmark.privateNote?.trim()) {
+        const { id } = response.data.bookmark;
+        let noteError: SaveResult['noteError'];
+        try {
+          await client.bookmarks.createNote(id, noteContent(bookmark.privateNote));
+        } catch (error) {
+          if (error instanceof TMarksAPIError && error.status === 403) noteError = 'page_notes_no_append';
+          else if (error instanceof Error && error.message === 'page_notes_length') noteError = 'page_notes_length';
+          else noteError = 'page_notes_write_failed';
+        }
+        if (!isExisting || !noteError) await this.notifyWebAppDataChanged();
+        return { id, isExisting, noteError };
+      }
       if (isExisting) {
         const existing = response.data.bookmark;
         logger.log('[BookmarkAPI] 书签已存在:', existing.id);

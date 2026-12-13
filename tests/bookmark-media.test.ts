@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { db } from '@/lib/db';
 import { BookmarkService } from '@/lib/services/bookmark-service';
 import { bookmarkAPI } from '@/lib/services/bookmark-api';
 import { captureScreenshot, getActiveTabId } from '@/background/services/screenshot';
@@ -40,6 +41,25 @@ beforeEach(() => {
 });
 
 describe('书签媒体保存', () => {
+  it('已写入的私人备注不会因本地缓存失败而提示重试，媒体继续上传', async () => {
+    vi.mocked(db.bookmarks.put).mockRejectedValueOnce(new Error('缓存空间已满'));
+    const result = await new BookmarkService().saveBookmark({ ...input, privateNote: '私人内容' });
+    expect(result).toMatchObject({ success: true, bookmarkId: 'bookmark-1', noteError: undefined });
+    expect(db.bookmarks.put).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(db.bookmarks.put).mock.calls[0][0]).not.toHaveProperty('privateNote');
+    expect(bookmarkAPI.createSnapshotV2).toHaveBeenCalledTimes(1);
+    expect(bookmarkAPI.uploadScreenshot).toHaveBeenCalledTimes(1);
+  });
+
+  it('已收藏页面仅追加备注，不缓存新表单或覆盖原媒体', async () => {
+    vi.mocked(bookmarkAPI.addBookmark).mockResolvedValueOnce({ id: 'existing', isExisting: true });
+    const result = await new BookmarkService().saveBookmark({ ...input, privateNote: '私人内容' });
+    expect(result).toMatchObject({ success: true, bookmarkId: 'existing' });
+    expect(db.bookmarks.put).not.toHaveBeenCalled();
+    expect(bookmarkAPI.createSnapshotV2).not.toHaveBeenCalled();
+    expect(bookmarkAPI.uploadScreenshot).not.toHaveBeenCalled();
+  });
+
   it('同时勾选时在同一来源标签页捕获并上传两种媒体', async () => {
     const result = await new BookmarkService().saveBookmark(input);
     expect(getActiveTabId).toHaveBeenCalledTimes(1);

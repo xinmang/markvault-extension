@@ -25,6 +25,8 @@ type PageState = PageActions & {
 const resetPageFeedback = () => ({
   recommendedTags: [],
   selectedTags: [],
+  privateNote: '',
+  isSaving: false,
   existingBookmark: null,
   isRecommending: false,
   error: null,

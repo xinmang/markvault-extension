@@ -25,7 +25,7 @@ import {
   handleBookmarkNodeMoved,
 } from './services/newtab-folder';
 import { TMarksAPIError } from '@/lib/api/client';
-import type { PageNoteMutation, PageNotesRequest, QuickNoteSetting } from '@/types/page-notes';
+import type { PageNoteAppend, PageNoteMutation, PageNotesRequest, QuickNoteSetting } from '@/types/page-notes';
 import { handleExtractPageInfo } from './handlers/page-info';
 import {
   handleSaveToNewtab,
@@ -289,6 +289,7 @@ async function handleMessage(
     case 'PAGE_NOTES_READY':
     case 'SET_PAGE_NOTES_SETTING':
     case 'GET_PAGE_NOTES':
+    case 'APPEND_PAGE_NOTE':
     case 'MUTATE_PAGE_NOTE': {
       const tabId = sender.tab?.id;
       if (sender.frameId !== 0 || tabId === undefined || !sender.url) return { success: false };
@@ -313,12 +314,15 @@ async function handleMessage(
         const pageNotes = await StorageService.saveQuickNoteSetting(setting);
         return { success: true, data: pageNotes };
       }
-      if (type === 'MUTATE_PAGE_NOTE') {
+      if (type === 'MUTATE_PAGE_NOTE' || type === 'APPEND_PAGE_NOTE') {
         try {
-          await bookmarkAPI.mutatePageNote(request as PageNoteMutation, preferences.pageNotes.scope);
+          if (type === 'APPEND_PAGE_NOTE') await bookmarkAPI.appendPageNote(request as PageNoteAppend);
+          else await bookmarkAPI.mutatePageNote(request as PageNoteMutation, preferences.pageNotes.scope);
           return { success: true, data: true };
         } catch (error) {
-          if (error instanceof TMarksAPIError && error.status === 403) return { success: false, error: 'page_notes_readonly' };
+          if (error instanceof TMarksAPIError && error.status === 403) {
+            return { success: false, error: type === 'APPEND_PAGE_NOTE' ? 'page_notes_no_append' : 'page_notes_readonly' };
+          }
           throw error;
         }
       }

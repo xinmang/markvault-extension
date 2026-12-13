@@ -23,7 +23,7 @@ export class BookmarkService {
    */
   async saveBookmark(bookmark: BookmarkInput): Promise<SaveResult> {
     let bookmarkId: string | undefined;
-    let isExisting = false;
+    let noteError: SaveResult['noteError'];
 
     // 在离屏文档创建前锁定来源标签页，截图和快照共用准备过程，并独立完成捕获。
     const sourceTabTask = bookmark.createScreenshot || bookmark.createSnapshot
@@ -53,7 +53,10 @@ export class BookmarkService {
       logger.log('[BookmarkService] 步骤1: 调用远程 API...');
       const result = await bookmarkAPI.addBookmark(bookmark);
       bookmarkId = result.id;
-      isExisting = result.isExisting || false;
+      const isExisting = result.isExisting || false;
+      noteError = result.noteError;
+      // 已收藏的页面只追加本次备注，不自动覆盖原书签或媒体。
+      if (isExisting && bookmark.privateNote?.trim()) return { success: true, bookmarkId, noteError };
       logger.log('[BookmarkService] 远程 API 返回:', { bookmarkId, isExisting });
 
       // If bookmark exists, return it for the dialog
@@ -69,30 +72,23 @@ export class BookmarkService {
         };
       }
 
-      // 2. Save to local cache (only for new bookmarks)
+      // 主站已提交后，缓存失败不能让用户重试并重复追加私人备注。
       if (!isExisting) {
-        logger.log('[BookmarkService] 步骤2: 保存到本地缓存...');
-        await db.bookmarks.put({
-          url: bookmark.url,
-          title: bookmark.title,
-          description: bookmark.description,
-          tags: bookmark.tags,
-          createdAt: Date.now(),
-          remoteId: result.id
-        });
-
-        // 3. Update tag usage counts
-        logger.log('[BookmarkService] 步骤3: 更新标签计数...');
-        await this.updateTagCounts(bookmark.tags);
-
-        // 4. Update in-memory context cache for AI
-        logger.log('[BookmarkService] 步骤4: 更新 AI 上下文缓存...');
-        tagRecommender.updateContextWithBookmark({
-          title: bookmark.title,
-          tags: bookmark.tags
-        });
+        try {
+          await db.bookmarks.put({
+            url: bookmark.url,
+            title: bookmark.title,
+            description: bookmark.description,
+            tags: bookmark.tags,
+            createdAt: Date.now(),
+            remoteId: result.id
+          });
+          await this.updateTagCounts(bookmark.tags);
+          tagRecommender.updateContextWithBookmark({ title: bookmark.title, tags: bookmark.tags });
+        } catch {
+          logger.warn('[BookmarkService] 书签已保存，本地缓存更新失败');
+        }
       }
-
     } catch (error: any) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       const errorCode = error?.code || '';
@@ -129,11 +125,14 @@ export class BookmarkService {
       if (isNetworkError) {
         logger.log('[BookmarkService] >>> Entering offline queue');
         // Queue for later sync
-        await this.queueForLaterSync(bookmark);
+        // 离线队列仅存书签，私人备注保留在弹窗中，由用户确认后再提交。
+        const { privateNote, ...offlineBookmark } = bookmark;
+        await this.queueForLaterSync(offlineBookmark);
 
         return {
           success: true,
           offline: true,
+          ...(privateNote?.trim() && { noteError: 'page_notes_write_failed' as const }),
           message: t('msg_offline_saved')
         };
       }
@@ -193,7 +192,7 @@ export class BookmarkService {
     return {
       success: true,
       bookmarkId: bookmarkId,
-      message: isExisting ? t('msg_bookmark_exists_snapshot') : undefined,
+      noteError,
       screenshotError,
       snapshotError,
     };

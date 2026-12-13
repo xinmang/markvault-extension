@@ -1,4 +1,12 @@
 {
+  "page_notes_placeholder": { "message": "为当前网页写一条私人备注…" },
+  "page_notes_add": { "message": "添加备注" },
+  "page_notes_no_append": { "message": "追加备注需要 bookmarks.note 权限。" },
+  "page_notes_source_user": { "message": "本人" },
+  "page_notes_source_agent": { "message": "Agent / API" },
+  "popup_private_note": { "message": "私人备注（可选）" },
+  "popup_private_note_hint": { "message": "仅自己可见。已收藏的网页只追加备注，保留原书签和媒体。" },
+  "popup_note_not_saved": { "message": "书签已保存，备注未确认写入。" },
   "import_newtab_local_only": { "message": "书签只会写入浏览器本地的「MarkVault」书签文件夹，不会添加到主站书签库。" },
   "page_notes_pin": {
     "message": "置顶"
@@ -22,7 +30,7 @@
     "message": "请先展开完整备注"
   },
   "page_notes_readonly": {
-    "message": "当前密钥仅可查看备注。管理备注需要 bookmarks.update 权限。"
+    "message": "置顶、编辑或删除备注需要 bookmarks.update 权限。"
   },
   "page_notes_length": {
     "message": "请输入 1 至 2000 个字符。"
@@ -41,7 +49,7 @@
     "message": "在已收藏的网页上显示备注入口"
   },
   "page_notes_help": {
-    "message": "查看需要 bookmarks.read 权限。置顶、编辑和删除需要 bookmarks.update 权限。选择「同一网站」时，可查看与当前页协议、主机和端口相同的已收藏书签。"
+    "message": "查看需要 bookmarks.read 权限，追加需要 bookmarks.note，管理已有备注需要 bookmarks.update。同一网站包括协议、主机和端口相同的书签，新备注始终添加到当前页。"
   },
   "page_notes_mode": {
     "message": "显示方式"

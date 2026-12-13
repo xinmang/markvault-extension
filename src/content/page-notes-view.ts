@@ -2,6 +2,7 @@ import { t } from '@/lib/i18n';
 import type { PageNotesPreferences } from '@/types/config';
 import type { MessageResponse } from '@/types/common';
 import type { NoteGroup, PageNotesRequest, PageNotesResult, QuickNoteSetting } from '@/types/page-notes';
+import { createNoteComposer } from './page-note-composer';
 import { createNoteItem } from './page-note-item';
 import styles from './page-notes.css?inline';
 
@@ -141,7 +142,8 @@ export function mountNotesView(url: string, prefs: PageNotesPreferences, dismiss
       list.classList.add('readonly');
       access.hidden = false;
     }
-    panel.append(header, settings, scope, access, list);
+    const composer = createNoteComposer(url, () => open(true));
+    panel.append(header, settings, scope, access, list, composer.form);
     showSettings();
     shell.append(panel);
     if (!refresh && (version > 1 || prefs.mode === 'button')) {
@@ -245,7 +247,11 @@ export function mountNotesView(url: string, prefs: PageNotesPreferences, dismiss
       if (cursor) footer.append(button(t('page_notes_more_bookmarks'), () => void load(footer, { cursor }, renderPage)));
       else if (!seen.size) footer.textContent = t('page_notes_empty');
     }
-    void load(footer, {}, renderPage);
+    // 只在首次读取成功且有当前书签时提供追加入口，和管理权限分别处理。
+    void load(footer, {}, (result) => {
+      if (result.currentBookmarkId && result.canAppend !== false) composer.enable(result.currentBookmarkId);
+      renderPage(result);
+    });
   }
 
   function update(next: PageNotesPreferences) {

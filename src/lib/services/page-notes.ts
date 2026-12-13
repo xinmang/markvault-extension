@@ -1,7 +1,8 @@
+import { hasPermission } from '@/lib/api/permissions';
 import type { BookmarksAPI } from '@/lib/api/bookmarks';
 import type { TMarksBookmark } from '@/lib/api/types';
 import type { PageNotesPreferences } from '@/types/config';
-import type { NoteText, NoteGroup, PageNoteMutation, PageNotesRequest, PageNotesResult } from '@/types/page-notes';
+import { PRIVATE_NOTE_LIMIT, type NoteText, type NoteGroup, type PageNoteAppend, type PageNoteMutation, type PageNotesRequest, type PageNotesResult } from '@/types/page-notes';
 
 type Reader = Pick<BookmarksAPI, 'findMatchingBookmark' | 'getBookmarks' | 'getBookmark' | 'getNotes'>;
 
@@ -16,7 +17,10 @@ function belongsToOrigin(bookmark: TMarksBookmark, origin: string) {
 function group(bookmark: TMarksBookmark, notes: NoteText[], nextNotes: string | null): NoteGroup {
   return {
     id: bookmark.id, title: bookmark.title, url: bookmark.url, nextNotes,
-    notes: notes.map(({ id, content, is_pinned, truncated }) => ({ id, content, is_pinned, ...(truncated && { truncated }) })),
+    notes: notes.map(({ id, content, is_pinned, truncated, source, created_at }) => ({
+      id, content, is_pinned, ...(truncated && { truncated }),
+      ...(source && { source }), ...(created_at && { created_at }),
+    })),
   };
 }
 
@@ -34,7 +38,7 @@ export async function readPageNotes(api: Reader, request: PageNotesRequest, scop
       if (!belongsToOrigin(target, page.origin)) return null;
     }
     const { notes, meta } = await api.getNotes(target.id, request.cursor);
-    return { groups: [group(target, notes, meta.has_more ? meta.next_cursor : null)], nextBookmarks: null };
+    return { currentBookmarkId: current.id, groups: [group(target, notes, meta.has_more ? meta.next_cursor : null)], nextBookmarks: null };
   }
 
   const { data } = await api.getBookmarks({ keyword: page.hostname, page_size: 100, page_cursor: request.cursor });
@@ -46,12 +50,27 @@ export async function readPageNotes(api: Reader, request: PageNotesRequest, scop
     const complete = preview.length === bookmark.note_count && !preview.some((note) => note.truncated);
     groups.push(group(bookmark, preview, complete ? null : ''));
   }
-  return { groups, nextBookmarks: data.meta.has_more ? data.meta.next_cursor : null };
+  return { currentBookmarkId: current.id, groups, nextBookmarks: data.meta.has_more ? data.meta.next_cursor : null };
 }
 
 export function canManageBookmarkNotes(permissions?: string[]): boolean | undefined {
-  if (!Array.isArray(permissions)) return undefined;
-  return permissions.includes('bookmarks.update') || permissions.includes('bookmarks.*');
+  return hasPermission(permissions, 'bookmarks.update');
+}
+
+export function noteContent(value: unknown): string {
+  const content = typeof value === 'string' ? value.trim() : '';
+  if (!content || [...content].length > PRIVATE_NOTE_LIMIT) throw new Error('page_notes_length');
+  return content;
+}
+
+/** 同站点模式下也只允许向当前页面追加，防止在切换页面后错写到别的书签。 */
+export async function appendPageNote(
+  api: Pick<BookmarksAPI, 'findMatchingBookmark' | 'createNote'>, request: PageNoteAppend,
+): Promise<void> {
+  const content = noteContent(request.content);
+  const current = await api.findMatchingBookmark(request.url);
+  if (!current?.id || current.deleted_at || request.bookmarkId !== current.id) throw new Error('page_notes_stale');
+  await api.createNote(current.id, content);
 }
 
 /** 主站写接口只接收备注 ID，先从当前范围内的书签读取对应分页，核对备注的归属。 */
@@ -69,9 +88,7 @@ export async function mutatePageNote(
 
   switch (action.kind) {
     case 'edit': {
-      const content = typeof action.content === 'string' ? action.content.trim() : '';
-      if (!content || [...content].length > 2000) throw new Error('page_notes_length');
-      return api.updateNote(noteId, { content });
+      return api.updateNote(noteId, { content: noteContent(action.content) });
     }
     case 'pin':
       if (typeof action.pinned !== 'boolean') throw new Error('page_notes_write_failed');

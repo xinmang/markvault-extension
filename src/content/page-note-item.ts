@@ -1,5 +1,5 @@
 import { t } from '@/lib/i18n';
-import type { NoteAction, NoteText } from '@/types/page-notes';
+import { PRIVATE_NOTE_LIMIT, type NoteAction, type NoteText } from '@/types/page-notes';
 
 /** 每条备注独立维护编辑草稿及删除确认；只有主站接受写入才退出编辑。 */
 export function createNoteItem(note: NoteText, write: (action: NoteAction) => Promise<void>) {
@@ -35,6 +35,8 @@ export function createNoteItem(note: NoteText, write: (action: NoteAction) => Pr
 
   function edit() {
     const input = document.createElement('textarea');
+    input.spellcheck = false;
+    input.autocomplete = 'off';
     input.setAttribute('aria-label', t('page_notes_edit'));
     input.value = note.content;
     input.rows = 4;
@@ -44,7 +46,7 @@ export function createNoteItem(note: NoteText, write: (action: NoteAction) => Pr
     const save = actionButton('page_notes_save', () => void submit({ kind: 'edit', content: input.value.trim() }));
     const validate = () => {
       const text = input.value.trim();
-      const valid = text.length > 0 && [...text].length <= 2000;
+      const valid = text.length > 0 && [...text].length <= PRIVATE_NOTE_LIMIT;
       save.disabled = !valid || text === note.content;
       status.textContent = valid ? '' : t('page_notes_length');
     };
@@ -72,6 +74,15 @@ export function createNoteItem(note: NoteText, write: (action: NoteAction) => Pr
       body.append(badge);
     }
     body.append(document.createTextNode(note.content));
+    const date = note.created_at ? new Date(note.created_at) : null;
+    const source = note.source === 'agent' ? t('page_notes_source_agent') : note.source === 'user' ? t('page_notes_source_user') : '';
+    const timestamp = date && Number.isFinite(date.getTime())
+      ? date.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) : '';
+    if (source || timestamp) {
+      const meta = document.createElement('small');
+      meta.textContent = [source, timestamp].filter(Boolean).join(' · ');
+      body.append(meta);
+    }
     const editButton = actionButton('page_notes_edit', edit);
     if (note.truncated) {
       editButton.disabled = true;

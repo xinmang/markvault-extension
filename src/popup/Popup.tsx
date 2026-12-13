@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAppStore } from '@/lib/store';
+import { PRIVATE_NOTE_LIMIT } from '@/types/page-notes';
 import { isAIConfigured, isDescriptionAIActive } from '@/lib/services/ai-connection';
 import { resolveScreenshotTheme } from '@/lib/utils/screenshot-prefs';
 import { BookmarkExistsDialog } from '@/components/BookmarkExistsDialog';
@@ -24,7 +25,7 @@ import { t } from '@/lib/i18n';
 
 export function Popup() {
   const {
-    currentPage, recommendedTags, existingTags, selectedTags,
+    currentPage, recommendedTags, existingTags, selectedTags, privateNote, setPrivateNote,
     isLoading, isSaving, isRecommending, error, successMessage, loadingMessage,
     existingBookmark, config, loadConfig, loadExistingTags, extractPageInfo,
     recommendTags, saveBookmark, setError, setSuccessMessage, setLoadingMessage,
@@ -35,6 +36,8 @@ export function Popup() {
     createSnapshotForBookmark, createScreenshotForBookmark, lastRecommendationSource, lastSaveDurationMs
   } = useAppStore();
 
+  // 与主站一致按 Unicode 码点计数，避免把一个表情的代理对算成两个字符。
+  const privateNoteLength = [...privateNote.trim()].length;
   const newtabState = useNewtabState(setError, setSuccessMessage);
   const popupState = usePopupState();
   const [showScreenshotPreview, setShowScreenshotPreview] = useState(false);
@@ -189,7 +192,7 @@ export function Popup() {
             <div className="ml-auto flex gap-1.5">
               <button onClick={() => window.close()} className="rounded-lg border border-[var(--tab-popup-border-strong)] bg-[var(--tab-popup-surface)] px-3 py-1.5 text-[11px] font-medium text-[var(--tab-popup-text)] transition-all hover:bg-[var(--tab-popup-action-neutral-bg)] active:scale-95">{t('btn_cancel')}</button>
               {popupState.viewMode === 'bookmark' ? (
-                <button onClick={bookmarkHandlers.handleSave} disabled={isSaving || !currentPage?.url || selectedTags.length === 0} className="rounded-lg bg-gradient-to-r from-[var(--tab-popup-primary-from)] to-[var(--tab-popup-primary-via)] px-4 py-1.5 text-[11px] font-semibold text-[var(--tab-popup-primary-text)] shadow-sm transition-all hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40 active:scale-95">
+                <button onClick={bookmarkHandlers.handleSave} disabled={isSaving || !currentPage?.url || selectedTags.length === 0 || privateNoteLength > PRIVATE_NOTE_LIMIT} className="rounded-lg bg-gradient-to-r from-[var(--tab-popup-primary-from)] to-[var(--tab-popup-primary-via)] px-4 py-1.5 text-[11px] font-semibold text-[var(--tab-popup-primary-text)] shadow-sm transition-all hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40 active:scale-95">
                   {isSaving ? <span className="flex items-center gap-1"><svg className="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" /></svg>{t('popup_saving')}</span> : t('popup_save_bookmark')}
                 </button>
               ) : (
@@ -255,6 +258,10 @@ export function Popup() {
           {popupState.viewMode === 'bookmark' && (
             <BookmarkModeView
               currentPage={currentPage}
+              privateNote={privateNote}
+              privateNoteLength={privateNoteLength}
+              onPrivateNoteChange={setPrivateNote}
+              isSaving={isSaving}
               recommendedTags={recommendedTags}
               existingTags={existingTags}
               selectedTags={selectedTags}

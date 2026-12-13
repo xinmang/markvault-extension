@@ -101,6 +101,14 @@ export class BookmarksAPI extends TMarksClient {
     return null;
   }
 
+  /** 仅追加权限的密钥只能读回新备注的 ID。 */
+  async createNote(bookmarkId: string, content: string): Promise<void> {
+    const response = await this.post<{ data: { note: { id: string } } }>(
+      `/tab/bookmarks/${encodeURIComponent(bookmarkId)}/notes`, { content }
+    );
+    if (!response?.data?.note?.id) throw new Error('page_notes_write_failed');
+  }
+
   async updateNote(id: string, fields: { content: string } | { is_pinned: boolean }): Promise<void> {
     await this.patch(`/tab/notes/${encodeURIComponent(id)}`, fields);
   }
