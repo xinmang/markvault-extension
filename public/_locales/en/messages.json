@@ -1,4 +1,5 @@
 {
+  "import_newtab_local_only": { "message": "Bookmarks are saved only to the local MarkVault folder in your browser, not to your MarkVault server." },
   "page_notes_pin": {
     "message": "Pin"
   },
@@ -1159,7 +1160,7 @@
   "import_to_newtab_desc": { "message": "Import browser bookmarks to NewTab page for quick access", "description": "Import to NewTab description" },
   "import_newtab_feature_1": { "message": "Direct browser bookmark import", "description": "NewTab feature 1" },
   "import_newtab_feature_2": { "message": "Preserve folder structure", "description": "NewTab feature 2" },
-  "import_newtab_feature_3": { "message": "One-click import, no file upload needed", "description": "NewTab feature 3" },
+  "import_newtab_feature_3": { "message": "Save to a local folder without uploading to MarkVault", "description": "NewTab feature 3" },
   "import_newtab_title": { "message": "Import Browser Bookmarks to NewTab", "description": "Import NewTab title" },
   "import_newtab_description": { "message": "Import all browser bookmarks to NewTab page while preserving folder structure", "description": "Import NewTab description" },
   "import_newtab_info_title": { "message": "Import Instructions", "description": "Import NewTab info title" },
@@ -1194,7 +1195,10 @@
   "import_preserve_time": { "message": "Preserve Timestamps", "description": "Preserve timestamps" },
   "import_folder_as_tag": { "message": "Folder as Tag", "description": "Folder as tag" },
   "import_enable_ai": { "message": "Enable AI Organize", "description": "Enable AI organize" },
-  "import_ai_hint": { "message": "AI will generate tags and descriptions for bookmarks", "description": "AI organize hint" },
+  "import_ai_hint": { "message": "Optional. Enabling this sends URLs to your configured AI service.", "description": "AI organize hint" },
+  "import_ai_unavailable": { "message": "Import directly, or configure a text generation service to enable AI organization." },
+  "import_description": { "message": "Bookmark description (may be public)" },
+  "import_resume": { "message": "Resume the unfinished import?" },
   "import_ai_enabled": { "message": "Enabled", "description": "AI enabled" },
   "import_ai_disabled": { "message": "Disabled", "description": "AI disabled" },
   "import_parsed_count": { "message": "Parsed $count$ bookmarks", "description": "Parsed count", "placeholders": { "count": { "content": "$1" } } },

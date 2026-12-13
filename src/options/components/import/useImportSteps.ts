@@ -9,7 +9,7 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import type { ImportStepType } from './ImportStepIndicator'
-import type { ImportStepData, ImportProgressData } from '@/types/import'
+import type { ImportStepData } from '@/types/import'
 import { logger } from '@/lib/utils/logger'
 
 interface UseImportStepsOptions {
@@ -30,7 +30,7 @@ interface UseImportStepsReturn {
   updateStepData: (step: ImportStepType, data: Partial<ImportStepData>) => void
   resetSteps: () => void
   saveProgress: () => void
-  restoreProgress: () => { restored: boolean; data?: ImportProgressData }
+  restoreProgress: (aiAvailable: boolean) => { data?: ImportStepData; useAI?: boolean }
 }
 
 export function useImportSteps({
@@ -143,47 +143,37 @@ export function useImportSteps({
         timestamp: Date.now()
       }
       localStorage.setItem(storageKey, JSON.stringify(progressData))
-      logger.debug('Import progress saved', progressData)
     } catch (error) {
       logger.error('Failed to save import progress', error)
     }
   }, [currentStep, completedSteps, stepData, enableAiOrganize, storageKey])
 
   // 从 localStorage 恢复进度
-  const restoreProgress = useCallback((): { restored: boolean; data?: ImportProgressData } => {
-    if (!storageKey) return { restored: false }
-
+  const restoreProgress = useCallback((aiAvailable: boolean) => {
+    if (!storageKey) return {}
     try {
       const saved = localStorage.getItem(storageKey)
-      if (!saved) return { restored: false }
-
-      const progressData = JSON.parse(saved)
-      
-      // 检查是否是最近 1 小时内的进度
-      const isRecent = Date.now() - progressData.timestamp < 3600000
-      if (!isRecent) {
+      if (!saved) return {}
+      const { timestamp, currentStep, completedSteps, stepData, enableAiOrganize } = JSON.parse(saved)
+      const useAI = Boolean(enableAiOrganize && aiAvailable)
+      const resumable = currentStep === 'edit'
+        ? Array.isArray(stepData?.edit?.bookmarks ?? stepData?.aiOrganize?.bookmarks)
+        : currentStep === 'aiOrganize' && useAI
+      if (!resumable || !stepData?.upload?.normalizeResult?.validUrls?.length ||
+          !Array.isArray(completedSteps) || !Number.isFinite(timestamp) || Date.now() - timestamp >= 3600000) {
         localStorage.removeItem(storageKey)
-        return { restored: false }
+        return {}
       }
-
-      // 检查 AI 设置是否匹配
-      if (progressData.enableAiOrganize !== enableAiOrganize) {
-        logger.warn('AI organize setting mismatch, cannot restore progress')
-        return { restored: false }
-      }
-
-      setCurrentStep(progressData.currentStep)
-      setCompletedSteps(progressData.completedSteps)
-      setStepData(progressData.stepData)
-      
-      logger.info('Import progress restored', progressData)
-      return { restored: true, data: progressData.stepData }
+      setCurrentStep(currentStep)
+      setCompletedSteps(completedSteps)
+      setStepData(stepData)
+      return { data: stepData, useAI }
     } catch (error) {
-      logger.error('Failed to restore import progress', error)
+      logger.error('恢复导入进度失败', error)
       localStorage.removeItem(storageKey)
-      return { restored: false }
+      return {}
     }
-  }, [storageKey, enableAiOrganize])
+  }, [storageKey])
 
   // 监听 enableAiOrganize 变化，重置步骤（如果已经开始导入）
   useEffect(() => {
@@ -201,21 +191,11 @@ export function useImportSteps({
     }
   }, [enableAiOrganize, currentStep, completedSteps, getStepOrder])
 
-  // 自动保存进度
+  // 仅持久化尚未完成的步骤，避免卸载时把旧进度写回。
   useEffect(() => {
-    if (currentStep !== 'upload' && currentStep !== 'import') {
-      saveProgress()
-    }
-  }, [currentStep, completedSteps, stepData, saveProgress])
-
-  // 组件卸载时保存进度
-  useEffect(() => {
-    return () => {
-      if (currentStep !== 'import') {
-        saveProgress()
-      }
-    }
-  }, [currentStep, saveProgress])
+    if (currentStep === 'import' && storageKey) localStorage.removeItem(storageKey)
+    if (currentStep === 'edit' || currentStep === 'aiOrganize') saveProgress()
+  }, [currentStep, storageKey, saveProgress])
 
   return {
     currentStep,

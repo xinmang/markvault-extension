@@ -3,40 +3,34 @@
  */
 
 import { Loader2, CheckCircle, XCircle, AlertCircle } from 'lucide-react'
-import type { ParsedBookmark, ImportResult } from '@/types/import'
+import type { ImportResult } from '@/types/import'
 
 interface ImportStepProps {
-  bookmarks: ParsedBookmark[]
+  total: number
+  processed: number
   isImporting: boolean
-  importProgress: { current: number; total: number; status: string } | null
   importResult: ImportResult | null
-  onImport: (bookmarks: ParsedBookmark[]) => void
+  onImport: () => void
 }
 
-export function ImportStep({
-  bookmarks,
-  isImporting,
-  importProgress,
-  importResult,
-  onImport
-}: ImportStepProps) {
-  
+export function ImportStep({ total, processed, isImporting, importResult, onImport }: ImportStepProps) {
   if (importResult) {
-    const totalCount = importResult.total || (importResult.imported + importResult.skipped + importResult.failed);
-    const successCount = importResult.imported || 0;
-    const hasSuccess = successCount > 0;
-    
+    const { imported: successCount, skipped, failed } = importResult
+    const totalCount = importResult.total ?? successCount + skipped + failed
+    const hasFailure = failed > 0 && !successCount
+    const hasWarning = failed > 0 || !successCount
+    const Icon = hasFailure ? XCircle : hasWarning ? AlertCircle : CheckCircle
+    const iconStyle = hasFailure
+      ? 'bg-[var(--tab-message-danger-bg)] text-[var(--tab-message-danger-icon)]'
+      : hasWarning
+        ? 'bg-[var(--tab-message-warning-bg)] text-[var(--tab-message-warning-icon)]'
+        : 'bg-[var(--tab-message-success-bg)] text-[var(--tab-message-success-icon)]'
+
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-            hasSuccess ? 'bg-[var(--tab-message-success-bg)]' : 'bg-[var(--tab-message-danger-bg)]'
-          }`}>
-            {hasSuccess ? (
-              <CheckCircle className="w-5 h-5 text-[var(--tab-message-success-icon)]" />
-            ) : (
-              <XCircle className="w-5 h-5 text-[var(--tab-message-danger-icon)]" />
-            )}
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center ${iconStyle}`}>
+            <Icon className="w-5 h-5" />
           </div>
           <div>
             <h3 className="text-lg font-semibold text-[var(--tab-options-title)]">{chrome.i18n.getMessage('import_result_title')}</h3>
@@ -62,7 +56,7 @@ export function ImportStep({
           </div>
         </div>
 
-        {totalCount > 0 && (
+        {totalCount > skipped && (
           <div>
             <div className="flex items-center justify-between text-sm mb-2">
               <span className="text-[var(--tab-options-text)]">{chrome.i18n.getMessage('import_result_rate')}</span>
@@ -115,7 +109,7 @@ export function ImportStep({
     )
   }
 
-  if (isImporting && importProgress) {
+  if (isImporting) {
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-3">
@@ -124,19 +118,17 @@ export function ImportStep({
           </div>
           <div>
             <h3 className="text-lg font-semibold text-[var(--tab-options-title)]">{chrome.i18n.getMessage('import_importing')}</h3>
-            <p className="text-sm text-[var(--tab-options-text)]">{importProgress.status}</p>
           </div>
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between text-sm">
-            <span className="text-[var(--tab-options-text)]">{importProgress.status}</span>
-            <span className="font-medium text-[var(--tab-options-title)]">{importProgress.current} / {importProgress.total}</span>
+            <span className="font-medium text-[var(--tab-options-title)]">{processed} / {total}</span>
           </div>
           <div className="w-full bg-[var(--tab-options-progress-bar-bg)] rounded-full h-2">
             <div
               className="bg-[var(--tab-options-progress-bar-fill)] h-2 rounded-full transition-all duration-300"
-              style={{ width: `${(importProgress.current / importProgress.total) * 100}%` }}
+              style={{ width: `${(processed / Math.max(1, total)) * 100}%` }}
             />
           </div>
         </div>
@@ -149,7 +141,8 @@ export function ImportStep({
       <div className="text-center py-8">
         <p className="text-[var(--tab-options-text)]">{chrome.i18n.getMessage('import_start')}</p>
         <button
-          onClick={() => onImport(bookmarks)}
+          onClick={onImport}
+          disabled={!total}
           className="mt-4 px-6 py-3 text-sm font-medium text-[var(--tab-options-button-primary-text)] bg-[var(--tab-options-button-primary-bg)] rounded-md hover:bg-[var(--tab-options-button-primary-hover)]"
         >
           {chrome.i18n.getMessage('import_start')}

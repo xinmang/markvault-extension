@@ -4,6 +4,7 @@
  */
 
 import { useState, useMemo } from 'react'
+import { t } from '@/lib/i18n'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { BookmarkTableHeader } from './BookmarkTableHeader'
 import { BookmarkTableRow } from './BookmarkTableRow'
@@ -12,7 +13,6 @@ export interface EditableBookmark {
   url: string
   title: string
   description?: string
-  note?: string // 用户备注
   tags: Array<{
     name: string
     isNew: boolean
@@ -60,7 +60,7 @@ export function EditableBookmarkTable({
     }))
   }, [bookmarks, mode])
 
-  const currentGroup = groupedBookmarks[currentGroupIndex] || groupedBookmarks[0]
+  const currentGroup = groupedBookmarks[currentGroupIndex] || groupedBookmarks[0] || { name: '', bookmarks: [] }
 
   // 搜索过滤
   const filteredBookmarks = useMemo(() => {
@@ -192,7 +192,7 @@ export function EditableBookmarkTable({
       />
 
       {/* 表格 */}
-      <div className="border border-[var(--tab-options-button-border)] rounded-lg overflow-hidden">
+      <div className="border border-[var(--tab-options-button-border)] rounded-lg overflow-x-auto">
         <table className="w-full">
           <thead className="bg-[var(--tab-options-card-bg)] border-b border-[var(--tab-options-button-border)]">
             <tr>
@@ -209,7 +209,11 @@ export function EditableBookmarkTable({
               <th className="px-4 py-3 text-left text-sm font-medium text-[var(--tab-options-text)]">
                 {mode === 'newtab' ? '文件夹' : '标签'}
               </th>
-              <th className="px-4 py-3 text-left text-sm font-medium text-[var(--tab-options-text)]">备注</th>
+              {mode === 'tmarks' && (
+                <th className="px-4 py-3 text-left text-sm font-medium text-[var(--tab-options-text)]">
+                  {t('import_description')}
+                </th>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y">

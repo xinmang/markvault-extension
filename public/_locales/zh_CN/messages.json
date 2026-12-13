@@ -1,4 +1,5 @@
 {
+  "import_newtab_local_only": { "message": "书签只会写入浏览器本地的「MarkVault」书签文件夹，不会添加到主站书签库。" },
   "page_notes_pin": {
     "message": "置顶"
   },
@@ -811,7 +812,7 @@
   "import_to_newtab_desc": { "message": "将浏览器书签导入到 NewTab 页面，快速访问", "description": "Import to NewTab description" },
   "import_newtab_feature_1": { "message": "直接导入浏览器书签", "description": "NewTab feature 1" },
   "import_newtab_feature_2": { "message": "保留文件夹结构", "description": "NewTab feature 2" },
-  "import_newtab_feature_3": { "message": "无需上传文件，一键导入", "description": "NewTab feature 3" },
+  "import_newtab_feature_3": { "message": "写入本地书签文件夹，不上传到主站", "description": "NewTab feature 3" },
   "import_newtab_title": { "message": "导入浏览器书签到 NewTab", "description": "Import NewTab title" },
   "import_newtab_description": { "message": "将浏览器中的所有书签导入到 NewTab 页面，保留文件夹结构", "description": "Import NewTab description" },
   "import_newtab_info_title": { "message": "导入说明", "description": "Import NewTab info title" },
@@ -846,7 +847,10 @@
   "import_preserve_time": { "message": "保留时间戳", "description": "Preserve timestamps" },
   "import_folder_as_tag": { "message": "文件夹转为标签", "description": "Folder as tag" },
   "import_enable_ai": { "message": "启用 AI 整理", "description": "Enable AI organize" },
-  "import_ai_hint": { "message": "AI 将为书签生成标签和描述", "description": "AI organize hint" },
+  "import_ai_hint": { "message": "可选。开启后会将网址发送给已配置的 AI 服务整理。", "description": "AI organize hint" },
+  "import_ai_unavailable": { "message": "可直接导入。配置能生成文本的 AI 服务后，可选用 AI 整理。" },
+  "import_description": { "message": "书签描述（可能公开）" },
+  "import_resume": { "message": "发现未完成的导入任务，是否继续？" },
   "import_ai_enabled": { "message": "已启用", "description": "AI enabled" },
   "import_ai_disabled": { "message": "已禁用", "description": "AI disabled" },
   "import_parsed_count": { "message": "已解析 $count$ 个书签", "description": "Parsed count", "placeholders": { "count": { "content": "$1" } } },

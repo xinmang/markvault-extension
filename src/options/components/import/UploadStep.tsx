@@ -15,7 +15,7 @@ interface UploadStepProps {
   normalizeProgress: NormalizeProgress | null
   enableAiOrganize: boolean
   setEnableAiOrganize: (enable: boolean) => void
-  isAiRequired: boolean
+  aiAvailable: boolean
   options: ImportOptions
   setOptions: (options: ImportOptions) => void
   onFileSelect: (file: File) => void
@@ -32,23 +32,21 @@ export function UploadStep({
   normalizeProgress,
   enableAiOrganize,
   setEnableAiOrganize,
-  isAiRequired,
+  aiAvailable,
   options,
   setOptions,
   onFileSelect,
   onReset,
   onStartImport
 }: UploadStepProps) {
-  const canStartImport = selectedFile && normalizeResult && normalizeResult.validUrls.length > 0
+  const canStartImport = !isValidating && selectedFile && normalizeResult && normalizeResult.validUrls.length > 0
 
   return (
     <div className="space-y-6">
       <AIToggleSection
         enableAiOrganize={enableAiOrganize}
         setEnableAiOrganize={setEnableAiOrganize}
-        isAiRequired={isAiRequired}
-        selectedFile={selectedFile}
-        normalizeResult={normalizeResult}
+        aiAvailable={aiAvailable}
       />
 
       <FormatSelector

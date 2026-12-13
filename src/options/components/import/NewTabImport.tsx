@@ -2,13 +2,18 @@
  * NewTab 批量导入组件 - 重构版
  */
 
-import { ArrowLeft } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowLeft, CheckCircle, AlertTriangle, Info } from 'lucide-react'
+import type { ImportResult } from '@/types/import'
+import { formatNewTabResult, isImportable } from './hooks/useNewTabImport'
 import { UploadStep } from './UploadStep'
 import { AIOrganizeStep } from './AIOrganizeStep'
 import { EditableBookmarkTable, type EditableBookmark } from './EditableBookmarkTable'
 import { ImportStepIndicator } from './ImportStepIndicator'
 import { useBookmarkImport, useNewTabData, useNewTabImport } from './hooks'
 import { t } from '@/lib/i18n'
+
+const progressKey = 'newtab_import_progress'
 
 interface NewTabImportProps {
   setSuccessMessage: (msg: string) => void
@@ -19,57 +24,31 @@ interface NewTabImportProps {
 export function NewTabImport({ setSuccessMessage, setError, onBack }: NewTabImportProps) {
   const importState = useBookmarkImport({
     mode: 'newtab',
-    storageKey: 'newtab_import_progress',
-    defaultOptions: {
-      skip_duplicates: true
-    }
+    storageKey: progressKey
   })
 
   const { existingFolders } = useNewTabData()
   const { handleFinalImport } = useNewTabImport()
+  const [result, setResult] = useState<ImportResult>()
+  const importableCount = importState.bookmarks.filter(isImportable).length
+  const ResultIcon = result?.failed ? AlertTriangle : result?.imported ? CheckCircle : Info
 
-  const handleStartImport = async () => {
-    if (!importState.normalizeResult || importState.normalizeResult.validUrls.length === 0) {
-      setError(t('import_no_valid_urls'))
-      return
-    }
-
-    const uploadData = {
-      format: importState.selectedFormat,
-      normalizeResult: importState.normalizeResult,
-      options: importState.importOptions
-    }
-    
-    importState.completeCurrentStep(uploadData)
-    importState.updateStepData('upload', uploadData)
-
-    if (importState.enableAiOrganize) {
-      importState.goToNextStep()
-    } else {
-      const basicBookmarks: EditableBookmark[] = importState.normalizeResult.validUrls.map(url => ({
-        url,
-        title: url,
-        description: '',
-        tags: [],
-        folder: '未分类',
-        isSelected: true,
-        isSkipped: false
-      }))
-      importState.setBookmarks(basicBookmarks)
-      importState.updateStepData('edit', { bookmarks: basicBookmarks })
-      importState.goToNextStep()
-    }
-  }
+  useEffect(() => {
+    if (importState.currentStep === 'upload') setResult(undefined)
+  }, [importState.currentStep])
 
   const handleAIOrganizeComplete = (organizedBookmarks: EditableBookmark[]) => {
     importState.setBookmarks(organizedBookmarks)
     importState.completeCurrentStep({ bookmarks: organizedBookmarks })
-    importState.updateStepData('aiOrganize', { bookmarks: organizedBookmarks })
+    importState.updateStepData('edit', { bookmarks: organizedBookmarks })
     importState.goToNextStep()
   }
 
-  const handleImport = (bookmarksToImport: EditableBookmark[]) => {
-    handleFinalImport(
+  const handleImport = async (bookmarksToImport: EditableBookmark[]) => {
+    setResult(undefined)
+    setSuccessMessage('')
+    setError('')
+    const outcome = await handleFinalImport(
       bookmarksToImport,
       importState.importOptions,
       importState.setIsImporting,
@@ -78,13 +57,13 @@ export function NewTabImport({ setSuccessMessage, setError, onBack }: NewTabImpo
       importState.goToNextStep,
       importState.completeCurrentStep
     )
+    setResult(outcome)
   }
-
-  const isAiRequired = importState.selectedFormat === 'html'
 
   return (
     <div className="space-y-6">
       <button
+        disabled={importState.isImporting}
         onClick={onBack}
         className="flex items-center gap-2 text-sm text-[var(--tab-options-text)] hover:text-[var(--tab-options-title)] transition-colors"
       >
@@ -96,15 +75,19 @@ export function NewTabImport({ setSuccessMessage, setError, onBack }: NewTabImpo
         currentStep={importState.currentStep}
         enableAiOrganize={importState.enableAiOrganize}
         completedSteps={importState.completedSteps}
-        onStepClick={importState.goToStep}
-        canNavigate={true}
+        onStepClick={step => {
+          setResult(undefined)
+          importState.goToStep(step)
+        }}
+        canNavigate={!importState.isImporting}
       />
 
       <div className="relative overflow-hidden rounded-2xl border border-[color:var(--tab-options-card-border)] bg-[color:var(--tab-options-card-bg)] shadow-sm backdrop-blur">
         <div className="absolute inset-x-0 top-0 h-1 bg-[var(--tab-popup-section-purple-badge-bg)]" />
         
         <div className="p-6 pt-10">
-          <h2 className="text-xl font-semibold text-[var(--tab-options-title)] mb-6">{t('import_newtab_title')}</h2>
+          <h2 className="text-xl font-semibold text-[var(--tab-options-title)] mb-2">{t('import_newtab_title')}</h2>
+          <p className="mb-6 text-sm text-[var(--tab-options-text)]">{t('import_newtab_local_only')}</p>
           
           {importState.currentStep === 'upload' && (
             <UploadStep
@@ -116,12 +99,12 @@ export function NewTabImport({ setSuccessMessage, setError, onBack }: NewTabImpo
               normalizeProgress={importState.normalizeProgress}
               enableAiOrganize={importState.enableAiOrganize}
               setEnableAiOrganize={importState.setEnableAiOrganize}
-              isAiRequired={isAiRequired}
+              aiAvailable={Boolean(importState.aiConfig)}
               options={importState.importOptions}
               setOptions={importState.setImportOptions}
               onFileSelect={importState.setSelectedFile}
               onReset={importState.handleReset}
-              onStartImport={handleStartImport}
+              onStartImport={importState.handleStartImport}
             />
           )}
 
@@ -140,6 +123,30 @@ export function NewTabImport({ setSuccessMessage, setError, onBack }: NewTabImpo
             />
           )}
 
+          {result && (
+            <div role={result.failed ? 'alert' : 'status'} className={`mb-4 rounded-xl border p-4 ${
+              result.failed ? 'bg-[var(--tab-message-warning-bg)] border-[var(--tab-message-warning-border)]'
+                : result.imported ? 'bg-[var(--tab-message-success-bg)] border-[var(--tab-message-success-border)]'
+                  : 'bg-[var(--tab-message-info-bg)] border-[var(--tab-message-info-border)]'
+            }`}>
+              <h3 className="flex items-center gap-2 font-semibold text-[var(--tab-options-title)]">
+                <ResultIcon className="h-5 w-5" aria-hidden="true" />
+                {t('import_result_title')}
+              </h3>
+              <p className="mt-2 text-sm text-[var(--tab-options-text)]">{formatNewTabResult(result)}</p>
+              {result.errors && result.errors.length > 0 && (
+                <details className="mt-2 text-sm text-[var(--tab-options-text)]">
+                  <summary className="cursor-pointer">{t('import_result_errors')}</summary>
+                  <ul className="list-disc pl-5 break-all">
+                    {result.errors.map((error, index) => (
+                      <li key={index}>{typeof error === 'string' ? error : error.error}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </div>
+          )}
+
           {importState.currentStep === 'edit' && (
             <div className="space-y-4">
               <EditableBookmarkTable
@@ -147,52 +154,40 @@ export function NewTabImport({ setSuccessMessage, setError, onBack }: NewTabImpo
                 existingTags={[]}
                 mode="newtab"
                 onBookmarksChange={(updatedBookmarks) => {
+                  setResult(undefined)
                   importState.setBookmarks(updatedBookmarks)
                   importState.updateStepData('edit', { bookmarks: updatedBookmarks })
                 }}
               />
               <div className="flex gap-3">
                 <button
-                  onClick={importState.goToPreviousStep}
+                  disabled={importState.isImporting}
+                  onClick={() => {
+                    setResult(undefined)
+                    importState.goToPreviousStep()
+                  }}
                   className="flex-1 px-6 py-3 border border-[var(--tab-options-button-border)] text-[var(--tab-options-button-text)] rounded-lg hover:bg-[var(--tab-options-button-hover-bg)] transition-colors"
                 >
-                  返回
+                  {t('btn_back')}
                 </button>
                 <button
                   onClick={() => handleImport(importState.bookmarks)}
-                  disabled={importState.isImporting || importState.bookmarks.filter(b => b.isSelected).length === 0}
+                  disabled={importState.isImporting || importableCount === 0}
                   className="flex-1 px-6 py-3 bg-[var(--tab-options-button-primary-bg)] text-[var(--tab-options-button-primary-text)] rounded-lg hover:bg-[var(--tab-options-button-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
-                  {importState.isImporting ? '导入中...' : `导入 ${importState.bookmarks.filter(b => b.isSelected).length} 个书签`}
+                  {importState.isImporting ? t('import_importing') : t('import_preview_confirm', String(importableCount))}
                 </button>
               </div>
             </div>
           )}
 
           {importState.currentStep === 'import' && (
-            <div className="space-y-4">
-              <div className="p-6 bg-[var(--tab-message-success-bg)] rounded-xl border border-[var(--tab-message-success-border)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-[var(--tab-message-success-icon)] flex items-center justify-center">
-                    <svg className="w-6 h-6 text-[var(--tab-message-success-icon-text)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-[var(--tab-options-title)]">导入完成</h3>
-                    <p className="text-sm text-[var(--tab-options-text)] mt-1">
-                      书签已成功导入到 NewTab
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <button
-                onClick={importState.handleReset}
-                className="w-full px-6 py-3 bg-[var(--tab-options-button-primary-bg)] text-[var(--tab-options-button-primary-text)] rounded-lg hover:bg-[var(--tab-options-button-primary-hover)]"
-              >
-                继续导入
-              </button>
-            </div>
+            <button
+              onClick={importState.handleReset}
+              className="w-full px-6 py-3 bg-[var(--tab-options-button-primary-bg)] text-[var(--tab-options-button-primary-text)] rounded-lg hover:bg-[var(--tab-options-button-primary-hover)]"
+            >
+              {t('import_result_continue')}
+            </button>
           )}
         </div>
       </div>

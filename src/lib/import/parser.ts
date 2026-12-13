@@ -39,7 +39,7 @@ export function parseHtmlBookmarks(content: string): ParsedBookmark[] {
         const a = child.querySelector(':scope > A')
         if (a) {
           const href = a.getAttribute('HREF')
-          const title = a.textContent?.trim() || 'Untitled'
+          const title = a.textContent?.trim() || href || ''
           
           // 跳过无效链接
           if (!href || href.startsWith('javascript:') || href.startsWith('data:')) {
@@ -53,14 +53,14 @@ export function parseHtmlBookmarks(content: string): ParsedBookmark[] {
             : []
           
           // 获取描述
-          const dd = child.querySelector(':scope > DD')
+          const dd = child.querySelector(':scope > DD') ??
+            (child.nextElementSibling?.tagName === 'DD' ? child.nextElementSibling : null)
           const description = dd?.textContent?.trim()
           
           // 获取创建时间
           const addDate = a.getAttribute('ADD_DATE')
-          const createdAt = addDate 
-            ? new Date(parseInt(addDate) * 1000).toISOString()
-            : undefined
+          const date = addDate ? new Date(Number(addDate) * 1000) : null
+          const createdAt = date && Number.isFinite(date.getTime()) ? date.toISOString() : undefined
           
           bookmarks.push({
             title,
@@ -113,31 +113,25 @@ export function parseJsonBookmarks(content: string): ParsedBookmark[] {
   try {
     const data = JSON.parse(content)
     
-    // TMarks 格式
-    if (data.bookmarks && Array.isArray(data.bookmarks)) {
-      return data.bookmarks.map((b: Record<string, unknown>) => ({
-        title: String(b.title || 'Untitled'),
-        url: String(b.url || ''),
-        description: b.description ? String(b.description) : undefined,
-        tags: Array.isArray(b.tags) ? b.tags.map(String) : [],
-        created_at: b.created_at ? String(b.created_at) : undefined,
-        folder: b.folder ? String(b.folder) : undefined
-      }))
-    }
-    
-    // 简单数组格式
-    if (Array.isArray(data)) {
-      return data.map((b: Record<string, unknown>) => ({
-        title: String(b.title || b.name || 'Untitled'),
-        url: String(b.url || b.href || ''),
-        description: b.description ? String(b.description) : undefined,
-        tags: Array.isArray(b.tags) ? b.tags.map(String) : [],
-        created_at: b.created_at ? String(b.created_at) : undefined,
-        folder: b.folder ? String(b.folder) : undefined
-      }))
-    }
-    
-    return []
+    const entries = Array.isArray(data) ? data : data?.bookmarks
+    if (!Array.isArray(entries)) return []
+
+    return entries.filter(entry => entry && typeof entry === 'object').map(b => {
+      const url = String(b.url || b.href || '').trim()
+      // 兼容字符串标签和带 name 的标签对象，只保留导入所需的字段。
+      const tags = Array.isArray(b.tags) ? b.tags.map((tag: unknown) => {
+        const name = tag && typeof tag === 'object' && 'name' in tag ? tag.name : tag
+        return typeof name === 'string' ? name.trim() : ''
+      }).filter(Boolean) : []
+      return {
+        title: String(b.title || b.name || url),
+        url,
+        description: typeof b.description === 'string' ? b.description : undefined,
+        tags,
+        created_at: typeof b.created_at === 'string' ? b.created_at : undefined,
+        folder: typeof b.folder === 'string' ? b.folder : undefined
+      }
+    })
   } catch {
     return []
   }

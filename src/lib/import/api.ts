@@ -1,142 +1,90 @@
-/**
- * 导入 API 调用
- */
-
+/** MarkVault 批量书签导入。 */
+import { BookmarksAPI } from '@/lib/api/bookmarks'
+import { TMarksAPIError } from '@/lib/api/client'
+import { notifyMarkVaultChanged } from '@/lib/utils/markvault-events'
 import type { ParsedBookmark, ImportOptions, ImportResult } from '@/types/import'
 
-// 批量大小（每批处理的书签数量）
 const BATCH_SIZE = 50
 
-/**
- * 导入书签到 TMarks（使用批量创建 API）
- */
+function batchErrorMessage(error: unknown): string {
+  // 不把未经处理的响应正文、请求地址或异常对象写入日志和导入结果。
+  if (error instanceof TMarksAPIError) {
+    if (error.status === 401) return 'MarkVault API Key 认证失败，请检查设置'
+    if (error.status === 403) return '权限不足，请检查 MarkVault API Key 的书签创建权限'
+    if (error.status === 429) return '请求过于频繁，请稍后重试'
+    if (error.status) return `批量创建失败（HTTP ${error.status}）`
+    return '连接 MarkVault 失败，请检查网络和服务地址'
+  }
+  return '未能确认导入结果，请检查 MarkVault 服务后重试'
+}
+
 export async function importToTMarks(
   bookmarks: ParsedBookmark[],
   _options: ImportOptions,
   tmarksUrl: string,
-  accessToken?: string
+  accessToken?: string,
+  onProgress?: (processed: number) => void
 ): Promise<ImportResult> {
-  // 验证 API Key
-  if (!accessToken) {
-    throw new Error('未配置 MarkVault API Key，请先在「设置 → 同步设置」中配置')
+  if (!accessToken?.trim()) {
+    throw new Error('未配置 MarkVault API Key，请先在设置中配置')
   }
 
-  console.log('[Import] Starting batch import:', {
-    bookmarkCount: bookmarks.length,
-    batchSize: BATCH_SIZE,
-    tmarksUrl,
-    hasApiKey: !!accessToken
-  })
-
+  // 客户端统一处理站点子路径、/api 后缀和末尾斜杠。
+  const api = new BookmarksAPI({ baseUrl: tmarksUrl, apiKey: accessToken })
   let imported = 0
   let skipped = 0
   let failed = 0
-  const errors: Array<{ item: { title?: string; url?: string }; error: string }> = []
+  const errors: Array<{ item: { title: string; url: string }; error: string }> = []
 
-  // 规范化 URL
-  const baseUrl = tmarksUrl.replace(/\/+$/, '')
-  const batchApiUrl = `${baseUrl}/api/tab/bookmarks` // 使用主端点，后端会自动检测批量请求
-
-  // 分批处理书签
-  for (let i = 0; i < bookmarks.length; i += BATCH_SIZE) {
-    const batch = bookmarks.slice(i, i + BATCH_SIZE)
-    
-    console.log(`[Import] Processing batch ${Math.floor(i / BATCH_SIZE) + 1}/${Math.ceil(bookmarks.length / BATCH_SIZE)}`)
-
-    const requestBody = {
-      bookmarks: batch.map(bookmark => ({
-        title: bookmark.title,
-        url: bookmark.url,
-        description: bookmark.description || '',
-        tags: bookmark.tags || []
-      }))
-    }
-    
-    console.log('[Import] ========== REQUEST DEBUG ==========')
-    console.log('[Import] Request body:', JSON.stringify(requestBody, null, 2))
-    console.log('[Import] Bookmarks count in request:', requestBody.bookmarks.length)
-    console.log('[Import] First bookmark:', JSON.stringify(requestBody.bookmarks[0], null, 2))
-    console.log('[Import] Has bookmarks field:', 'bookmarks' in requestBody)
-    console.log('[Import] Is bookmarks array:', Array.isArray(requestBody.bookmarks))
-    console.log('[Import] ==========================================')
-
+  for (let offset = 0; offset < bookmarks.length; offset += BATCH_SIZE) {
+    const batch = bookmarks.slice(offset, offset + BATCH_SIZE)
     try {
-      const response = await fetch(batchApiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-Key': accessToken
-        },
-        body: JSON.stringify(requestBody)
-      })
+      const { data } = await api.batchCreateBookmarks(batch.map(bookmark => {
+        const tags = bookmark.tags?.map(tag => tag.trim()).filter(Boolean)
+        return {
+          title: bookmark.title,
+          url: bookmark.url,
+          description: bookmark.description || '',
+          // 主站根据字段是否存在检查标签权限。
+          ...(tags?.length ? { tags } : {})
+        }
+      }))
 
-      if (!response.ok) {
-        if (response.status === 401) {
-          throw new Error('API Key 认证失败，请检查「设置 → 同步设置」中的 API Key 是否正确')
-        }
-        const errorText = await response.text()
-        console.error('[Import] Error response:', errorText)
-        let errorMessage = `批量创建失败 (${response.status})`
-        try {
-          const error = JSON.parse(errorText)
-          errorMessage = error.message || error.error?.message || errorMessage
-          console.error('[Import] Parsed error:', error)
-        } catch (e) {
-          console.error('[Import] Could not parse error response')
-        }
-        throw new Error(errorMessage)
+      // 单条创建或异常响应不能当成「成功导入 0 条」。
+      const counts = [data.success, data.skipped, data.failed]
+      if (!counts.every(n => Number.isInteger(n) && n >= 0) ||
+          data.success + data.skipped + data.failed !== batch.length) {
+        throw new Error('批量导入计数异常')
       }
 
-      const data = await response.json()
-      const batchResult = data.data
-
-      // 累计结果
-      imported += batchResult.success || 0
-      skipped += batchResult.skipped || 0
-      failed += batchResult.failed || 0
-
-      // 收集错误信息
-      if (batchResult.errors && Array.isArray(batchResult.errors)) {
-        for (const error of batchResult.errors) {
-          const bookmarkIndex = i + error.index
-          const bookmark = bookmarks[bookmarkIndex]
-          errors.push({
-            item: { title: bookmark?.title, url: bookmark?.url || error.url },
-            error: error.error
-          })
+      imported += data.success
+      skipped += data.skipped
+      failed += data.failed
+      if (Array.isArray(data.errors)) {
+        for (const entry of data.errors) {
+          // 索引相对于当前批次，越界时不能误指向相邻批次的书签。
+          if (!Number.isInteger(entry?.index) || !batch[entry.index]) continue
+          const { title, url } = batch[entry.index]
+          errors.push({ item: { title, url }, error: typeof entry.error === 'string' ? entry.error : '导入失败' })
         }
       }
-
-      console.log(`[Import] Batch complete:`, {
-        success: batchResult.success,
-        skipped: batchResult.skipped,
-        failed: batchResult.failed
-      })
-
     } catch (error) {
-      // 批量请求失败，记录整批错误
-      console.error(`[Import] Batch request failed:`, error)
-      
-      // 将整批标记为失败
-      for (const bookmark of batch) {
-        failed++
-        errors.push({
-          item: { title: bookmark.title, url: bookmark.url },
-          error: error instanceof Error ? error.message : 'Unknown error'
-        })
+      const message = batchErrorMessage(error)
+      failed += batch.length
+      for (const { title, url } of batch) {
+        errors.push({ item: { title, url }, error: message })
       }
     }
+    onProgress?.(offset + batch.length)
   }
 
-  const result: ImportResult = {
+  if (imported > 0) await notifyMarkVaultChanged(tmarksUrl)
+  return {
     success: failed === 0,
     imported,
     skipped,
     failed,
     total: bookmarks.length,
-    errors: errors.length > 0 ? errors : undefined
+    errors: errors.length ? errors : undefined
   }
-
-  console.log('[Import] Complete:', result)
-  return result
 }

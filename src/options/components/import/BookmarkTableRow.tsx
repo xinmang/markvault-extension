@@ -4,6 +4,7 @@
  */
 
 import { useState } from 'react'
+import { t } from '@/lib/i18n'
 import { X, Plus, Edit2, Check } from 'lucide-react'
 import type { EditableBookmark } from './EditableBookmarkTable'
 
@@ -22,8 +23,6 @@ export function BookmarkTableRow({
 }: BookmarkTableRowProps) {
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [editingTitle, setEditingTitle] = useState(bookmark.title)
-  const [isEditingNote, setIsEditingNote] = useState(false)
-  const [editingNote, setEditingNote] = useState(bookmark.note || '')
 
   // 添加标签
   const handleAddTag = () => {
@@ -62,12 +61,6 @@ export function BookmarkTableRow({
       onUpdate({ title: editingTitle.trim() })
     }
     setIsEditingTitle(false)
-  }
-
-  // 保存备注
-  const handleSaveNote = () => {
-    onUpdate({ note: editingNote.trim() })
-    setIsEditingNote(false)
   }
 
   return (
@@ -188,49 +181,17 @@ export function BookmarkTableRow({
         )}
       </td>
 
-      {/* 备注 */}
-      <td className="px-4 py-3">
-        {isEditingNote ? (
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={editingNote}
-              onChange={(e) => setEditingNote(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleSaveNote()
-                if (e.key === 'Escape') setIsEditingNote(false)
-              }}
-              placeholder="添加备注..."
-              aria-label="编辑备注"
-              className="flex-1 px-2 py-1 text-sm border border-[var(--tab-options-button-border)] rounded"
-              autoFocus
-            />
-            <button
-              onClick={handleSaveNote}
-              className="p-1 text-[var(--tab-message-success-icon)] hover:bg-[var(--tab-message-success-bg)] rounded"
-              aria-label="保存备注"
-            >
-              <Check className="w-4 h-4" />
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 group">
-            <span className="text-sm text-[var(--tab-options-text-muted)]">
-              {bookmark.note || '添加备注...'}
-            </span>
-            <button
-              onClick={() => {
-                setIsEditingNote(true)
-                setEditingNote(bookmark.note || '')
-              }}
-              className="opacity-0 group-hover:opacity-100 p-1 text-[var(--tab-options-text-muted)] hover:text-[var(--tab-options-text)]"
-              aria-label="编辑备注"
-            >
-              <Edit2 className="w-3 h-3" />
-            </button>
-          </div>
-        )}
-      </td>
+      {mode === 'tmarks' && (
+        <td className="px-4 py-3">
+          <textarea
+            rows={2}
+            value={bookmark.description ?? ''}
+            onChange={event => onUpdate({ description: event.target.value })}
+            aria-label={t('import_description')}
+            className="block w-full min-w-32 rounded border border-[var(--tab-options-button-border)] bg-[var(--tab-options-card-bg)] px-2 py-1 text-sm text-[var(--tab-options-text)]"
+          />
+        </td>
+      )}
     </tr>
   )
 }

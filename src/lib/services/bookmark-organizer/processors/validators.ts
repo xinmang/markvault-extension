@@ -29,7 +29,6 @@ export function validateAndTransformBookmark(
     url,
     title: parsed.title || url,
     description: parsed.description || '',
-    note: parsed.description || '',
     tags: (parsed.tags || []).map(tagName => ({
       name: tagName,
       isNew: !existingTagSet.has(tagName.toLowerCase()),
@@ -68,7 +67,6 @@ export function validateAndTransformBatchBookmarks(
       url,
       title: item.title || url,
       description: item.description || '',
-      note: item.description || '',
       tags: (item.tags || []).map(tagName => ({
         name: tagName,
         isNew: !existingTagSet.has(tagName.toLowerCase()),

@@ -327,18 +327,9 @@ export class BookmarksAPI extends TMarksClient {
 
   /**
    * 批量创建书签
-   * POST /api/tab/bookmarks (with bookmarks array)
+   * POST /api/tab/bookmarks/batch
    */
-  async batchCreateBookmarks(bookmarks: CreateBookmarkInput[]): Promise<{
-    data: {
-      success: number;
-      failed: number;
-      skipped: number;
-      total: number;
-      errors?: Array<{ index: number; url: string; error: string }>;
-      created_bookmarks: Array<{ id: string; url: string; title: string }>;
-    };
-  }> {
+  async batchCreateBookmarks(bookmarks: CreateBookmarkInput[]) {
     return this.post<{
       data: {
         success: number;
@@ -348,6 +339,6 @@ export class BookmarksAPI extends TMarksClient {
         errors?: Array<{ index: number; url: string; error: string }>;
         created_bookmarks: Array<{ id: string; url: string; title: string }>;
       };
-    }>('/tab/bookmarks', { bookmarks });
+    }>('/tab/bookmarks/batch', { bookmarks });
   }
 }

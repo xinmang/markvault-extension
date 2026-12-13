@@ -2,16 +2,15 @@
  * 书签导入通用 Hook
  */
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { parseBookmarksFile } from '@/lib/import/parser'
 import { normalizeBookmarksWithStream, type NormalizeResult, type NormalizeProgress } from '@/lib/import/normalizer'
 import { StorageService } from '@/lib/utils/storage'
 import { logger } from '@/lib/utils/logger'
-import type { ImportFormat, ImportOptions } from '@/types/import'
-import type { AIProvider } from '@/types'
+import type { ImportFormat, ImportOptions, ParsedBookmark } from '@/types/import'
 import type { EditableBookmark } from '../EditableBookmarkTable'
 import { useImportSteps } from '../useImportSteps'
-import { getDescriptionConnection, getTagConnection } from '@/lib/services/ai-connection'
+import { canGenerateText, getDescriptionConnection, getTagConnection, type ResolvedAIConnection } from '@/lib/services/ai-connection'
 
 interface UseBookmarkImportOptions {
   mode: 'tmarks' | 'newtab'
@@ -32,7 +31,8 @@ export function useBookmarkImport(options: UseBookmarkImportOptions) {
 
   // 导入状态
   const [isImporting, setIsImporting] = useState(false)
-  const [enableAiOrganize, setEnableAiOrganize] = useState(true)
+  const [enableAiOrganize, setEnableAiOrganize] = useState(false)
+  const parsed = useRef<ParsedBookmark[]>([])
   const [bookmarks, setBookmarks] = useState<EditableBookmark[]>([])
 
   // 导入选项
@@ -46,12 +46,8 @@ export function useBookmarkImport(options: UseBookmarkImportOptions) {
   })
 
   // AI 配置
-  const [aiConfig, setAiConfig] = useState<{
-    provider: AIProvider
-    apiKey: string
-    model?: string
-    apiUrl?: string
-  } | null>(null)
+  const [aiConfig, setAiConfig] = useState<ResolvedAIConnection | null>()
+  const checkedProgress = useRef(false)
 
   // 步骤管理
   const stepManager = useImportSteps({
@@ -60,98 +56,106 @@ export function useBookmarkImport(options: UseBookmarkImportOptions) {
     onStepChange
   })
 
-  // 加载 AI 配置
+  // 整理需要文本生成能力。加载配置失败时仍允许直接导入。
   useEffect(() => {
-    async function loadAIConfig() {
-      const config = await StorageService.loadConfig()
-      // 批量整理需要生成文字：优先使用描述模型，主服务能生成文字时也可直接使用
+    let active = true
+    StorageService.loadConfig().then(config => {
       const connection = getDescriptionConnection(config) ?? getTagConnection(config)
-
-      if (connection) {
-        setAiConfig({
-          provider: connection.provider,
-          apiKey: connection.apiKey,
-          model: connection.model,
-          apiUrl: connection.apiUrl
-        })
-      }
-    }
-    loadAIConfig()
+      if (active) setAiConfig(connection && canGenerateText(connection.provider) ? connection : null)
+    }).catch(() => {
+      if (active) setAiConfig(null)
+    })
+    return () => { active = false }
   }, [])
 
-  // 文件解析
   useEffect(() => {
-    async function parseFile() {
-      if (!selectedFile) {
-        setNormalizeResult(null)
-        setNormalizeProgress(null)
-        return
-      }
-
-      setIsValidating(true)
-      setNormalizeProgress(null)
-      
+    let active = true
+    parsed.current = []
+    setNormalizeProgress(null)
+    if (!selectedFile) {
+      setIsValidating(false)
+      return
+    }
+    setNormalizeResult(null)
+    setIsValidating(true)
+    async function parseFile(file: File) {
       try {
-        const content = await selectedFile.text()
-        const bookmarks = parseBookmarksFile(content, selectedFormat)
-        
-        if (bookmarks.length === 0) {
-          setNormalizeResult(null)
-          return
-        }
-
-        const result = await normalizeBookmarksWithStream(bookmarks, setNormalizeProgress)
+        const content = await file.text()
+        if (!active) return
+        const entries = parseBookmarksFile(content, selectedFormat)
+        if (!entries.length) return
+        const result = await normalizeBookmarksWithStream(entries, progress => {
+          if (active) setNormalizeProgress(progress)
+        })
+        if (!active) return
+        parsed.current = entries
         setNormalizeResult(result)
-      } catch (err) {
-        logger.error('Failed to parse bookmarks', err)
-        setNormalizeResult(null)
+      } catch {
+        if (active) logger.warn('书签文件解析失败')
       } finally {
-        setIsValidating(false)
-        setNormalizeProgress(null)
+        if (active) {
+          setIsValidating(false)
+          setNormalizeProgress(null)
+        }
       }
     }
-
-    parseFile()
+    void parseFile(selectedFile)
+    return () => { active = false }
   }, [selectedFile, selectedFormat])
 
-  // HTML 格式必须启用 AI
+  // 只在初次进入且尚未选择新文件时恢复，防止旧任务覆盖新任务。
+  const { restoreProgress, resetSteps } = stepManager
   useEffect(() => {
-    if (selectedFormat === 'html') {
-      setEnableAiOrganize(true)
+    if (checkedProgress.current) return
+    if (aiConfig === undefined && !selectedFile) return
+    checkedProgress.current = true
+    if (selectedFile) return
+    const { data, useAI } = restoreProgress(Boolean(aiConfig))
+    if (!data?.upload) return
+    if (!window.confirm(chrome.i18n.getMessage('import_resume'))) {
+      resetSteps()
+      return
     }
-  }, [selectedFormat])
+    setEnableAiOrganize(Boolean(useAI))
+    setSelectedFormat(data.upload.format)
+    setNormalizeResult(data.upload.normalizeResult)
+    setImportOptions(data.upload.options)
+    const rows = data.edit?.bookmarks ?? data.aiOrganize?.bookmarks
+    if (rows) setBookmarks(rows as EditableBookmark[])
+  }, [aiConfig, selectedFile, restoreProgress, resetSteps])
 
-  // 恢复进度
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const { restored, data } = stepManager.restoreProgress()
-      if (restored && data) {
-        const shouldRestore = window.confirm(
-          `发现未完成的 ${mode === 'tmarks' ? 'TMarks' : 'NewTab'} 导入任务，是否继续？`
-        )
-        if (shouldRestore) {
-          if (data.upload) {
-            setSelectedFormat(data.upload.format)
-            setNormalizeResult(data.upload.normalizeResult)
-            setImportOptions(data.upload.options)
-          }
-          if (data.aiOrganize) {
-            setBookmarks(data.aiOrganize.bookmarks as unknown as EditableBookmark[])
-          }
-          if (data.edit) {
-            setBookmarks(data.edit.bookmarks as unknown as EditableBookmark[])
-          }
-        } else {
-          stepManager.resetSteps()
-        }
+  const handleStartImport = () => {
+    if (!selectedFile || isValidating || !normalizeResult?.validUrls.length) return
+    if (enableAiOrganize && !aiConfig) return
+    stepManager.completeCurrentStep({ format: selectedFormat, normalizeResult, options: importOptions })
+    if (!enableAiOrganize) {
+      // 主站按网址去重，本地由写入端根据目标文件夹和用户选项判断重复。
+      const valid = new Set(normalizeResult.validUrls)
+      const rows: EditableBookmark[] = []
+      for (const entry of parsed.current) {
+        const url = entry.url.trim()
+        if (!valid.has(url)) continue
+        if (mode === 'tmarks' && importOptions.skipDuplicates !== false) valid.delete(url)
+        rows.push({
+          url,
+          title: entry.title.trim() || url,
+          description: entry.description?.trim() || '',
+          folder: entry.folder?.trim() || (mode === 'newtab' ? '未分类' : undefined),
+          tags: (entry.tags ?? []).map(name => ({ name, isNew: false, confidence: 1 })),
+          isSelected: true,
+          isSkipped: false
+        })
       }
-    }, 100)
-    
-    return () => clearTimeout(timer)
-  }, [])
+      setBookmarks(rows)
+      stepManager.updateStepData('edit', { bookmarks: rows })
+    }
+    stepManager.goToNextStep()
+  }
 
   const handleReset = () => {
     setSelectedFile(null)
+    setBookmarks([])
+    setEnableAiOrganize(false)
     setNormalizeResult(null)
     setNormalizeProgress(null)
     stepManager.resetSteps()
@@ -186,6 +190,7 @@ export function useBookmarkImport(options: UseBookmarkImportOptions) {
     ...stepManager,
 
     // 方法
-    handleReset
+    handleReset,
+    handleStartImport
   }
 }

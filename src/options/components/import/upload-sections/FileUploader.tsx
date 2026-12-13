@@ -59,7 +59,7 @@ export function FileUploader({
                 )}
               </div>
             </div>
-          ) : normalizeResult ? (
+          ) : normalizeResult?.validUrls.length ? (
             <div className="flex flex-col items-center space-y-3">
               <CheckCircle className="h-8 w-8 text-[var(--tab-message-success-icon)]" />
               <div>
@@ -83,7 +83,12 @@ export function FileUploader({
                 {chrome.i18n.getMessage('import_change_file')}
               </button>
             </div>
-          ) : null}
+          ) : (
+            <div className="space-y-3">
+              <p role="alert">{chrome.i18n.getMessage('import_no_valid_urls')}</p>
+              <button onClick={onReset} className="underline">{chrome.i18n.getMessage('import_change_file')}</button>
+            </div>
+          )}
         </div>
       ) : (
         <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-[var(--tab-options-button-border)] rounded-lg cursor-pointer hover:border-[var(--tab-message-info-border)] hover:bg-[var(--tab-message-info-bg)] transition-colors">
