@@ -1,0 +1,40 @@
+/* 文档页使用中性的页面、表面和示例区底色。普通面板不叠加透明滤镜。 */
+:root.theme-liquid-glass {
+  color-scheme: light;
+  --mv-glass-base: #fbfbfc;
+  background: var(--mv-glass-base);
+  --mv-glass-solid: #fff;
+  --mv-glass-stage: #ececee;
+  --mv-glass-edge: #00000014;
+  --mv-glass-shade: #00000014;
+  --mv-glass-strong: rgb(255 255 255 / 88%);
+  --mv-glass-filter: blur(16px);
+  --mv-glass-shadow: 0 1px 3px var(--mv-glass-shade);
+}
+
+:root.theme-liquid-glass.dark {
+  color-scheme: dark;
+  --mv-glass-base: #08090a;
+  --mv-glass-solid: #0d0e10;
+  --mv-glass-stage: #121315;
+  --mv-glass-edge: #ffffff13;
+  --mv-glass-shade: #00000038;
+  --mv-glass-strong: rgb(20 21 23 / 91%);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root.theme-liquid-glass,
+  :root.theme-liquid-glass.dark {
+    --mv-glass-filter: none;
+    --mv-glass-strong: var(--mv-glass-solid);
+    --mv-glass-shadow: none;
+    --mv-glass-edge: currentColor;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root.theme-liquid-glass :is(.mv-glass-surface, .mv-glass-dialog, .mv-glass-bar, button, input, textarea, select) {
+    animation: none;
+    transition: none;
+  }
+}

@@ -1,16 +1,27 @@
+import type { ThemeStyle } from '@/types/config';
+
+export type { ThemeStyle } from '@/types/config';
+
 type ThemePreference = 'light' | 'dark' | 'auto';
-type ThemeStyle = 'default' | 'bw' | 'tmarks';
 
 const THEME_STYLE_CLASSES: Record<ThemeStyle, string> = {
   default: 'theme-default',
   bw: 'theme-bw',
-  tmarks: 'theme-tmarks'
+  tmarks: 'theme-tmarks',
+  'liquid-glass': 'theme-liquid-glass',
 };
+
+/** 兼容旧配置和无效值，仅显式选择时启用液态玻璃。 */
+export function normalizeThemeStyle(value: unknown): ThemeStyle {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(THEME_STYLE_CLASSES, value)
+    ? (value as ThemeStyle)
+    : 'default';
+}
 
 export function applyThemeStyle(themeStyle: ThemeStyle): void {
   const root = document.documentElement;
-  Object.values(THEME_STYLE_CLASSES).forEach((cls) => root.classList.remove(cls));
-  root.classList.add(THEME_STYLE_CLASSES[themeStyle]);
+  root.classList.remove(...Object.values(THEME_STYLE_CLASSES));
+  root.classList.add(THEME_STYLE_CLASSES[normalizeThemeStyle(themeStyle)]);
 }
 
 /**

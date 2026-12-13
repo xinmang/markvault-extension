@@ -15,10 +15,12 @@ export interface PageNotesPreferences {
   scope: 'page' | 'site';
 }
 
+export type ThemeStyle = 'default' | 'bw' | 'tmarks' | 'liquid-glass';
+
 export interface UserPreferences {
   pageNotes?: PageNotesPreferences;
   theme: 'light' | 'dark' | 'auto';
-  themeStyle?: 'default' | 'bw' | 'tmarks';
+  themeStyle?: ThemeStyle;
   autoSync: boolean;
   syncInterval: number;
   maxSuggestedTags: number;

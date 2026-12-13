@@ -1,0 +1,260 @@
+@import './glass-material.css';
+
+/* 各控件保持原来的语义变量。明暗模式只切换调色板，避免两套映射逐渐失配。 */
+:root.theme-liquid-glass {
+  --background: var(--mv-glass-base);
+  --foreground: #0b0b0c;
+  --muted-foreground: #66666e;
+  --border: #00000014;
+  --input: #00000024;
+  --muted: #f3f3f5;
+  --mv-control: #fff;
+  --mv-hover: #0000000d;
+  --mv-blue: #15529e;
+  --mv-indigo: #4949a9;
+  --mv-purple: #69399b;
+  --mv-amber: #86430c;
+  --mv-green: #05624d;
+  --mv-danger: #a51938;
+  --mv-blue-bg: #e0edff;
+  --mv-indigo-bg: #e6e9ff;
+  --mv-purple-bg: #efe5ff;
+  --mv-amber-bg: #fff0d7;
+  --mv-green-bg: #d9f5ed;
+  --mv-danger-bg: #ffe7ed;
+  --mv-action: #1967d2;
+  --mv-action-hover: #104d9c;
+  --mv-success: #087058;
+  --tab-overlay: rgb(13 27 52 / 38%);
+  --ring: #2788f5;
+}
+
+:root.theme-liquid-glass.dark {
+  --foreground: #f4f4f5;
+  --muted-foreground: #8e8f98;
+  --border: #ffffff13;
+  --input: #ffffff24;
+  --muted: #131416;
+  --mv-control: #131416;
+  --mv-hover: #ffffff14;
+  --mv-blue: #b7d7ff;
+  --mv-indigo: #c7cbff;
+  --mv-purple: #dbbfff;
+  --mv-amber: #ffd19d;
+  --mv-green: #94ebd3;
+  --mv-danger: #ffafbd;
+  --mv-blue-bg: #213d64;
+  --mv-indigo-bg: #31355e;
+  --mv-purple-bg: #432e62;
+  --mv-amber-bg: #513723;
+  --mv-green-bg: #143f3a;
+  --mv-danger-bg: #522839;
+  --mv-action: #1967d2;
+  --mv-action-hover: #1b57ae;
+  --mv-success: #08725c;
+  --tab-overlay: rgb(1 5 14 / 66%);
+  --ring: #3291ff;
+}
+
+/* 独立入口的默认暗色变量可能后加载，显式限定暗色映射。 */
+:root.theme-liquid-glass,
+:root.theme-liquid-glass.dark {
+  --card: var(--mv-glass-solid);
+  --card-foreground: var(--foreground);
+  --popover: var(--mv-glass-strong);
+  --popover-foreground: var(--foreground);
+  --primary: var(--mv-action);
+  --primary-foreground: #fff;
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--mv-blue-bg);
+  --accent-foreground: var(--mv-blue);
+  --destructive: var(--mv-danger);
+  --tab-surface: var(--card);
+  --tab-surface-muted: var(--muted);
+  --tab-text: var(--foreground);
+  --tab-text-muted: var(--muted-foreground);
+  --tab-border: var(--border);
+  --tab-border-strong: var(--input);
+  --tab-tag-selected-bg: var(--mv-action);
+  --tab-tag-selected-text: white;
+  --tab-tag-unselected-bg: var(--mv-control);
+  --tab-tag-unselected-text: var(--foreground);
+  --tab-tag-border: var(--border);
+  --tab-tag-new-indicator: var(--mv-amber);
+
+  /* 确认框、警告和操作状态 */
+  --ios-sheet-bg: var(--mv-glass-strong);
+  --ios-sheet-bg-solid: var(--mv-glass-solid);
+  --ios-text-primary: var(--foreground);
+  --ios-text-secondary: var(--muted-foreground);
+  --ios-text-muted: var(--muted-foreground);
+  --ios-action-primary: var(--mv-blue);
+  --ios-action-danger: var(--mv-danger);
+  --ios-divider: var(--border);
+  --ios-hover: var(--mv-hover);
+  --ios-active: var(--muted);
+  --tab-message-info-bg: var(--mv-blue-bg);
+  --tab-message-info-border: var(--border);
+  --tab-message-info-icon-bg: var(--mv-blue-bg);
+  --tab-message-info-icon: var(--mv-blue);
+  --tab-message-success-bg: var(--mv-green-bg);
+  --tab-message-success-border: var(--border);
+  --tab-message-success-icon-bg: var(--mv-green-bg);
+  --tab-message-success-icon: var(--mv-green);
+  --tab-message-warning-bg: var(--mv-amber-bg);
+  --tab-message-warning-border: var(--border);
+  --tab-message-warning-icon-bg: var(--mv-amber-bg);
+  --tab-message-warning-icon: var(--mv-amber);
+  --tab-message-danger-bg: var(--mv-danger-bg);
+  --tab-message-danger-border: var(--border);
+  --tab-message-danger-icon-bg: var(--mv-danger-bg);
+  --tab-message-danger-icon: var(--mv-danger);
+
+  /* 设置页 */
+  --tab-options-page-bg-via: var(--background);
+  --tab-options-card-bg: var(--card);
+  --tab-options-card-border: var(--mv-glass-edge);
+  --tab-options-title: var(--foreground);
+  --tab-options-text: var(--foreground);
+  --tab-options-text-muted: var(--muted-foreground);
+  --tab-options-input-bg: var(--mv-control);
+  --tab-options-focus-blue: var(--ring);
+  --tab-options-button-border: var(--input);
+  --tab-options-button-text: var(--foreground);
+  --tab-options-button-hover-bg: var(--mv-hover);
+  --tab-options-button-primary-bg: var(--mv-action);
+  --tab-options-button-primary-hover: var(--mv-action-hover);
+  --tab-options-button-primary-text: white;
+  --tab-options-pill-bg: var(--mv-glass-stage);
+  --tab-options-pill-text: var(--foreground);
+  --tab-options-tag-bg: var(--muted);
+  --tab-options-tag-border: var(--border);
+  --tab-options-segment-bg: var(--mv-glass-stage);
+  --tab-options-segment-text: var(--foreground);
+  --tab-options-switch-thumb: white;
+  --tab-options-switch-blue-on: var(--mv-action);
+  --tab-options-switch-amber-on: #a55b0a;
+  --tab-options-switch-track-off: var(--input);
+  --tab-options-progress-bar-bg: var(--muted);
+  --tab-options-progress-bar-fill: var(--mv-action);
+  --tab-options-danger-bg: var(--mv-danger-bg);
+  --tab-options-danger-text: var(--mv-danger);
+  --tab-options-danger-border: var(--border);
+  --tab-options-danger-hover-bg: var(--mv-danger-bg);
+  --tab-options-modal-overlay: var(--tab-overlay);
+  --tab-options-modal-border: var(--mv-glass-edge);
+  --tab-options-modal-bg: var(--mv-glass-strong);
+
+  /* 弹窗的画布、输入和主操作 */
+  --tab-popup-bg: var(--background);
+  --tab-popup-surface: var(--card);
+  --tab-popup-text: var(--foreground);
+  --tab-popup-text-muted: var(--muted-foreground);
+  --tab-popup-border: var(--border);
+  --tab-popup-border-strong: var(--input);
+  --tab-popup-footer-bg: var(--mv-glass-strong);
+  --tab-popup-footer-border: var(--border);
+  --tab-popup-input-bg: var(--mv-control);
+  --tab-popup-input-border: var(--input);
+  --tab-popup-input-text: var(--foreground);
+  --tab-popup-input-placeholder: var(--muted-foreground);
+  --tab-popup-input-focus-border: var(--ring);
+  --tab-popup-input-focus-ring: var(--ring);
+  --tab-popup-primary-from: var(--mv-action);
+  --tab-popup-primary-via: var(--mv-action);
+  --tab-popup-primary-to: var(--mv-action);
+  --tab-popup-primary-text: white;
+  --tab-popup-primary-shadow: rgb(26 72 150 / 18%);
+  --tab-popup-primary-shadow-strong: rgb(26 72 150 / 28%);
+  --tab-popup-success-from: var(--mv-success);
+  --tab-popup-success-text: white;
+  --tab-popup-save-target-bg: var(--mv-amber-bg);
+  --tab-popup-save-target-border: var(--border);
+  --tab-popup-save-target-icon: var(--mv-amber);
+  --tab-popup-save-target-text: var(--foreground);
+  --tab-popup-save-target-badge-bg: var(--mv-control);
+  --tab-popup-save-target-badge-text: var(--mv-amber);
+  --tab-popup-onboarding-bg: var(--background);
+  --tab-popup-onboarding-card-bg: var(--card);
+  --tab-popup-onboarding-card-border: var(--border);
+  --tab-popup-onboarding-label: var(--muted-foreground);
+  --tab-popup-onboarding-desc: var(--muted-foreground);
+  --tab-popup-onboarding-tip-bg: var(--mv-glass-solid);
+  --tab-popup-onboarding-subtle-bg: var(--mv-glass-stage);
+  --tab-popup-onboarding-subtle-border: var(--border);
+  --tab-popup-section-gray-bg: var(--card);
+  --tab-popup-section-gray-border: var(--border);
+  --tab-popup-action-neutral-bg: var(--muted);
+  --tab-popup-action-neutral-bg-hover: var(--mv-hover);
+  --tab-popup-action-neutral-text: var(--foreground);
+  --tab-popup-action-emerald-active-bg: var(--mv-success);
+  --tab-popup-action-emerald-active-text: white;
+  --tab-popup-section-amber-icon: #be6414;
+  --tab-popup-section-amber-title: var(--foreground);
+  --tab-popup-section-amber-text: var(--mv-amber);
+  --tab-popup-section-emerald-icon: #087476;
+  --tab-popup-section-blue-border: var(--input);
+  --tab-popup-section-blue-from: var(--mv-glass-stage);
+  --tab-popup-section-blue-to: var(--mv-glass-stage);
+  --tab-popup-section-blue-badge-bg: var(--mv-blue-bg);
+  --tab-popup-section-blue-badge-text: var(--mv-blue);
+  --tab-popup-action-blue-bg: var(--mv-blue-bg);
+  --tab-popup-action-blue-bg-hover: var(--mv-hover);
+  --tab-popup-action-blue-text: var(--mv-blue);
+  --tab-popup-section-purple-border: var(--input);
+  --tab-popup-section-purple-from: var(--mv-glass-stage);
+  --tab-popup-section-purple-to: var(--mv-glass-stage);
+  --tab-popup-section-purple-badge-bg: var(--mv-purple-bg);
+  --tab-popup-section-purple-badge-text: var(--mv-purple);
+  --tab-popup-action-purple-bg: var(--mv-purple-bg);
+  --tab-popup-action-purple-bg-hover: var(--mv-hover);
+  --tab-popup-action-purple-text: var(--mv-purple);
+  --tab-popup-section-amber-border: var(--input);
+  --tab-popup-section-amber-from: var(--mv-glass-stage);
+  --tab-popup-section-amber-to: var(--mv-glass-stage);
+  --tab-popup-section-amber-badge-bg: var(--mv-amber-bg);
+  --tab-popup-section-amber-badge-text: var(--mv-amber);
+  --tab-popup-action-amber-bg: var(--mv-amber-bg);
+  --tab-popup-action-amber-bg-hover: var(--mv-hover);
+  --tab-popup-action-amber-text: var(--mv-amber);
+  --tab-popup-section-emerald-border: var(--input);
+  --tab-popup-section-emerald-from: var(--mv-glass-stage);
+  --tab-popup-section-emerald-to: var(--mv-glass-stage);
+  --tab-popup-section-emerald-badge-bg: var(--mv-green-bg);
+  --tab-popup-section-emerald-badge-text: var(--mv-green);
+  --tab-popup-action-emerald-bg: var(--mv-green-bg);
+  --tab-popup-action-emerald-bg-hover: var(--mv-hover);
+  --tab-popup-action-emerald-text: var(--mv-green);
+  --tab-popup-badge-blue-bg: var(--mv-blue-bg);
+  --tab-popup-badge-blue-text: var(--mv-blue);
+  --tab-popup-badge-amber-bg: var(--mv-amber-bg);
+  --tab-popup-badge-amber-text: var(--mv-amber);
+  --tab-popup-badge-indigo-bg: var(--mv-indigo-bg);
+  --tab-popup-badge-indigo-text: var(--mv-indigo);
+  --tab-popup-badge-purple-bg: var(--mv-purple-bg);
+  --tab-popup-badge-purple-text: var(--mv-purple);
+}
+
+:root.theme-liquid-glass .mv-glass-canvas {
+  background: var(--mv-glass-base);
+  color: var(--foreground);
+}
+
+/* 页面、卡片和固定栏使用不透明底色，玻璃绘制只留给控件。 */
+:root.theme-liquid-glass :is(.mv-glass-surface, .mv-glass-bar, .mv-glass-dialog) {
+  background: var(--mv-glass-solid);
+  border-color: var(--mv-glass-edge);
+  box-shadow: var(--mv-glass-shadow);
+  backdrop-filter: none;
+}
+
+:root.theme-liquid-glass :is(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+:root.theme-liquid-glass option {
+  background-color: var(--mv-glass-solid);
+  color: var(--foreground);
+}

@@ -2,7 +2,7 @@
  * 设置页表单类型
  */
 
-import type { PageNotesPreferences } from './config';
+import type { PageNotesPreferences, ThemeStyle } from './config';
 import type { AIProvider } from './ai';
 
 export type ThemeMode = 'light' | 'dark' | 'auto';
@@ -11,7 +11,7 @@ export type ThemeMode = 'light' | 'dark' | 'auto';
 export interface OptionsFormData {
   // 外观
   theme: ThemeMode;
-  themeStyle: 'default' | 'bw' | 'tmarks';
+  themeStyle: ThemeStyle;
   tagTheme: 'classic' | 'mono' | 'bw';
 
   // MarkVault 连接
