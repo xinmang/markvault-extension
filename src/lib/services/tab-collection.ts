@@ -6,8 +6,12 @@
 import { db } from '@/lib/db';
 import { createTMarksClient } from '@/lib/api';
 import { logger } from '@/lib/utils/logger';
-import type { TabGroupInput, TabGroupResult } from '@/types';
-import type { BookmarkSiteConfig } from '@/types';
+import type { BookmarkSiteConfig, PendingTabNote, TabGroupInput, TabGroupResult } from '@/types';
+import { notifyMarkVaultChanged } from '@/lib/utils/markvault-events';
+import {
+  matchTabNotes, prepareTabNotes, snapshotGroup, writeTabNotes,
+  type CollectedTab, type CollectionDrafts,
+} from './collected-tab-notes';
 import { EXTERNAL_SERVICES, normalizeApiUrl } from '@/lib/constants/urls';
 import { t } from '@/lib/i18n';
 
@@ -52,7 +56,7 @@ function getFaviconUrl(url: string): string {
 /**
  * Collection options for tab collection
  */
-export interface CollectionOptions {
+export interface CollectionOptions extends CollectionDrafts {
   mode: 'new' | 'existing' | 'folder';
   targetId?: string; // Group ID for 'existing' mode, or parent folder ID for 'folder' mode
   title?: string; // Optional title for new group
@@ -70,16 +74,15 @@ export async function collectCurrentWindowTabs(
     // Get all tabs in current window
     const tabs = await getCurrentWindowTabs();
 
-    // Filter out empty tabs and current popup
-    let validTabs = tabs.filter(
-      (tab) => tab.url && !tab.url.startsWith('chrome://') && !tab.url.startsWith('chrome-extension://')
-    );
-
-    // If selectedTabIds is provided, only collect selected tabs
-    if (selectedTabIds && selectedTabIds.size > 0) {
-      validTabs = validTabs.filter((tab) => tab.id && selectedTabIds.has(tab.id));
+    // 与弹窗列表保持一致，关闭确认也只使用实际收集的标签页。
+    const validTabs: CollectedTab[] = [];
+    for (const { id, url, title, pendingUrl } of tabs) {
+      if (id === undefined || !url || !/^https?:\/\//i.test(url)) continue;
+      if (selectedTabIds?.size && !selectedTabIds.has(id)) continue;
+      validTabs.push({ id, url, title: title || 'Untitled', pendingUrl });
     }
 
+    const notes = prepareTabNotes(validTabs, selectedTabIds, options);
     if (validTabs.length === 0) {
       return {
         success: false,
@@ -87,68 +90,67 @@ export async function collectCurrentWindowTabs(
       };
     }
 
-    // Prepare items
-    const items = validTabs.map((tab) => ({
-      title: tab.title || 'Untitled',
-      url: tab.url!,
-      favicon: getFaviconUrl(tab.url!),
-    }));
-
-    // Try to sync to TMarks
+    const items = validTabs.map(({ title, url }) => ({ title, url, favicon: getFaviconUrl(url) }));
+    const collectedTabIds = validTabs.map(tab => tab.id);
+    const collectionMode = options?.mode || 'new';
+    let localGroupId: number | undefined;
     try {
-      const client = createTMarksClient({
+      const { tabGroups } = createTMarksClient({
         baseUrl: normalizeApiUrl(config.apiUrl),
         apiKey: config.apiKey,
       });
-
-      const collectionMode = options?.mode || 'new';
-
+      let groupId: string | undefined;
+      let message: string;
+      let targets = notes;
       if (collectionMode === 'existing' && options?.targetId) {
-        // Add to existing group
-        await client.tabGroups.addItemsToGroup(options.targetId, { items });
-
-        return {
-          success: true,
-          groupId: options.targetId,
-          message: t('msg_tabs_added_to_group', String(validTabs.length)),
-        };
+        groupId = options.targetId;
+        const before = notes.length
+          ? snapshotGroup(groupId, (await tabGroups.getTabGroup(groupId)).data.tab_group)
+          : undefined;
+        const response = await tabGroups.addItemsToGroup(groupId, { items });
+        if (before && response?.data?.added_count === items.length) {
+          const data = response.data;
+          targets = matchTabNotes(notes, validTabs, groupId, data.items, data.total_items, before);
+        }
+        message = t('msg_tabs_added_to_group', String(items.length));
       } else {
-        // Create new group (or in folder)
-        const tabGroupInput: TabGroupInput = {
+        const input: TabGroupInput = {
           title: options?.title,
           parent_id: collectionMode === 'folder' ? options?.targetId : null,
           items,
         };
-
-        // Save to local database first
-        const localGroupId = await saveTabGroupLocally(tabGroupInput);
-
-        const response = await client.tabGroups.createTabGroup(tabGroupInput);
-
-        // Update local record with remote ID
-        await db.tabGroups.update(localGroupId, {
-          remoteId: response?.data?.tab_group?.id,
-        });
-
+        // 带备注时只缓存已确认的组，避免失败后后台另行同步一份没有备注的组。
+        if (!notes.length) localGroupId = await saveTabGroupLocally(input);
+        const group = (await tabGroups.createTabGroup(input))?.data?.tab_group;
+        groupId = group?.id || localGroupId?.toString();
+        if (notes.length && group?.id) {
+          targets = matchTabNotes(notes, validTabs, group.id, group.items, group.item_count);
+        }
+        try {
+          if (localGroupId !== undefined) {
+            await db.tabGroups.update(localGroupId, { remoteId: group?.id });
+          } else if (group?.id) {
+            await saveTabGroupLocally(input, group.id);
+          }
+        } catch {
+          // 主站已建组，缓存失败不能触发重复收集。
+          logger.error('[TabCollection] 更新本地组缓存失败');
+        }
         const modeText = collectionMode === 'folder' ? t('msg_to_folder') : '';
-        return {
-          success: true,
-          groupId: response?.data?.tab_group?.id || localGroupId.toString(),
-          message: t('msg_tabs_collected', [String(validTabs.length), modeText]),
-        };
+        message = t('msg_tabs_collected', [String(items.length), modeText]);
       }
-    } catch (error: any) {
-      // Log error details
-      logger.error('[TabCollection] Sync to TMarks failed:', {
-        message: error.message,
-        code: error.code,
-        status: error.status,
-      });
 
-      const collectionMode = options?.mode || 'new';
+      const pendingNotes = await writeTabNotes(tabGroups, targets);
+      await notifyMarkVaultChanged(config.apiUrl);
+      return {
+        success: true, groupId, message, collectedTabIds,
+        ...(pendingNotes.length && { pendingNotes }),
+      };
+    } catch (error: any) {
       const errorCode = error?.code || '';
       const errorStatus = error?.status || 0;
       const errorMessage = error?.message || '';
+      logger.error('[TabCollection] 同步标签页失败', { code: errorCode, status: errorStatus });
 
       // 判断是否是认证相关错误
       const isAuthError =
@@ -168,19 +170,11 @@ export async function collectCurrentWindowTabs(
           errorMessage.includes('network') ||
           errorMessage.includes('connect'));
 
-      if (isNetworkError && collectionMode !== 'existing') {
-        // Network error and not adding to existing group mode, return offline save
-        // Note: Cannot save offline in add to existing group mode because remote group ID is required
-        const tabGroupInput: TabGroupInput = {
-          title: options?.title,
-          parent_id: collectionMode === 'folder' ? options?.targetId : null,
-          items,
-        };
-        const localGroupId = await saveTabGroupLocally(tabGroupInput);
-        
+      if (isNetworkError && localGroupId !== undefined) {
         return {
           success: true,
           groupId: localGroupId.toString(),
+          collectedTabIds,
           offline: true,
           message: t('msg_tabs_offline_saved', String(validTabs.length)),
         };
@@ -214,10 +208,22 @@ export async function collectCurrentWindowTabs(
   }
 }
 
+/** 只重试明确关联到已收集项的备注，不再查询浏览器或重发建组请求。 */
+export async function retryCollectedTabNotes(config: BookmarkSiteConfig, notes: PendingTabNote[]) {
+  if (!notes.some(note => note.itemId)) return notes;
+  const { tabGroups } = createTMarksClient({
+    baseUrl: normalizeApiUrl(config.apiUrl),
+    apiKey: config.apiKey,
+  });
+  const pending = await writeTabNotes(tabGroups, notes);
+  if (pending.length < notes.length) await notifyMarkVaultChanged(config.apiUrl);
+  return pending;
+}
+
 /**
  * Save tab group to local database
  */
-async function saveTabGroupLocally(input: TabGroupInput): Promise<number> {
+async function saveTabGroupLocally(input: TabGroupInput, remoteId?: string): Promise<number> {
   const now = Date.now();
 
   // Generate default title if not provided
@@ -232,6 +238,7 @@ async function saveTabGroupLocally(input: TabGroupInput): Promise<number> {
 
   // Insert tab group
   const groupId = await db.tabGroups.add({
+    ...(remoteId && { remoteId }),
     title,
     createdAt: now,
   });
