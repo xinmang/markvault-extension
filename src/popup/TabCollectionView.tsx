@@ -1,15 +1,15 @@
-/**
- * Tab Collection View Component（协调器）
- */
-
-import { LoadingSpinner } from '@/components/LoadingSpinner';
+import { useState } from 'react';
+import { ArrowLeft, LoaderCircle } from 'lucide-react';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { SuccessMessage } from '@/components/SuccessMessage';
 import { CollectionOptionsDialog } from '@/components/CollectionOptionsDialog';
 import { CloseTabsConfirm } from './components/CloseTabsConfirm';
+import { TabDraftRow } from './components/TabDraftRow';
+import { TabGroupNotesPanel } from './components/TabGroupNotesPanel';
 import { useTabCollectionState } from './hooks/useTabCollectionState';
 import { useTabCollectionHandlers } from './hooks/useTabCollectionHandlers';
 import { t } from '@/lib/i18n';
+import { PRIVATE_NOTE_LIMIT } from '@/types/page-notes';
 import type { BookmarkSiteConfig } from '@/types';
 
 interface TabCollectionViewProps {
@@ -17,174 +17,131 @@ interface TabCollectionViewProps {
   onBack: () => void;
 }
 
+const secondary = 'rounded-lg border border-[color:var(--tab-border-strong)] bg-[color:var(--tab-surface)] px-3 py-2 text-xs font-medium hover:bg-[color:var(--tab-surface-muted)] disabled:opacity-40';
+const primary = 'rounded-lg bg-[color:var(--tab-popup-success-from)] px-4 py-2 text-xs font-semibold text-[var(--tab-popup-success-text)] hover:opacity-90 disabled:opacity-40';
+
 export function TabCollectionView({ config, onBack }: TabCollectionViewProps) {
+  // 切换实例或密钥时，连同草稿、待重试项和未完成的请求一起隔离。密钥不作为组件键。
+  const [connection, setConnection] = useState({ ...config, revision: 0 });
+  if (config.apiUrl !== connection.apiUrl || config.apiKey !== connection.apiKey) {
+    setConnection({ ...config, revision: connection.revision + 1 });
+    return null;
+  }
+  return <TabCollectionSession key={connection.revision} config={config} onBack={onBack} />;
+}
+
+function TabCollectionSession({ config, onBack }: TabCollectionViewProps) {
   const state = useTabCollectionState(config);
-  const handlers = useTabCollectionHandlers({
-    config,
-    tabs: state.tabs,
-    selectedTabIds: state.selectedTabIds,
-    setSelectedTabIds: state.setSelectedTabIds,
-    setIsCollecting: state.setIsCollecting,
-    setError: state.setError,
-    setSuccessMessage: state.setSuccessMessage,
-    setShowCloseConfirm: state.setShowCloseConfirm,
-    setCollectedTabIds: state.setCollectedTabIds,
-    setShowOptionsDialog: state.setShowOptionsDialog,
-    groups: state.groups,
-    setGroups: state.setGroups,
-  });
+  const handlers = useTabCollectionHandlers({ config, ...state });
+  // 第一次打开已保存组时才挂载，切回当前窗口也保留阅读进度和未提交的编辑。
+  const [view, setView] = useState<'initial' | 'saved' | 'current'>('initial');
+  const saved = view === 'saved';
+  const { groupStatus, isCollecting, selectedTabIds, tabs, groups, showCloseConfirm } = state;
+  const { pendingNotes } = handlers;
+  const pending = pendingNotes.length > 0;
+  const locked = isCollecting || pending || showCloseConfirm;
+  const canCreate = state.canCreate !== false;
+  const canAddToGroup = state.canManage !== false && groupStatus === 'ready' && groups.some(group => !group.is_folder);
+  const canCollect = canCreate || canAddToGroup;
+  const canAnnotate = canCollect && groupStatus === 'ready' && state.canAppend !== false;
+  const invalid = Array.from(state.noteDrafts).some(([id, text]) => selectedTabIds.has(id) &&
+    ([...text.trim()].length > PRIVATE_NOTE_LIMIT || (!canAnnotate && !!text.trim())));
+  const disabled = locked || !selectedTabIds.size || invalid || state.checkingPermissions;
 
   return (
-    <div className="relative h-[80vh] min-h-[620px] w-[380px] overflow-hidden rounded-b-2xl bg-[color:var(--tab-popup-bg)] text-[var(--tab-text)] shadow-2xl">
+    <div className="flex h-full w-[380px] flex-col overflow-hidden bg-[color:var(--tab-popup-bg)] text-[var(--tab-text)]">
       {state.showOptionsDialog && (
         <CollectionOptionsDialog
-          tabCount={state.selectedTabIds.size}
-          groups={state.groups}
-          onConfirm={handlers.handleConfirmCollection}
-          onCancel={() => state.setShowOptionsDialog(false)}
+          tabCount={selectedTabIds.size} groups={groups} canCreate={canCreate} canAddToGroup={canAddToGroup}
+          onConfirm={handlers.handleConfirmCollection} onCancel={() => state.setShowOptionsDialog(false)}
           onCreateFolder={handlers.handleCreateFolder}
         />
       )}
-
-      <div className="pointer-events-none fixed top-0 left-0 right-0 z-50 px-4 pt-2 space-y-2">
-        {state.error && (
-          <div className="pointer-events-auto">
-            <ErrorMessage message={state.error} onDismiss={() => state.setError(null)} />
-          </div>
-        )}
-        {state.successMessage && (
-          <div className="pointer-events-auto">
-            <SuccessMessage message={state.successMessage} onDismiss={() => state.setSuccessMessage(null)} />
-          </div>
-        )}
-      </div>
-
-      <div className="relative flex h-full flex-col">
-        <header className="fixed top-0 left-0 right-0 z-20 px-3 pt-2 pb-2.5 bg-[color:var(--tab-surface)] border-b border-[color:var(--tab-border)] shadow-sm rounded-b-2xl">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onBack}
-              className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-[var(--tab-text-muted)] transition-all duration-200 hover:bg-[color:var(--tab-surface-muted)] active:scale-95"
-              title={t('popup_back')}
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
-            <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-[color:var(--tab-message-success-bg)] px-2 py-1 text-[10px] text-[var(--tab-message-success-icon)] font-medium">
-              {t('tab_collection_total', String(state.tabs.length))}
-            </span>
-            <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-[color:var(--tab-message-success-bg)] px-2 py-1 text-[10px] text-[var(--tab-message-success-icon)] font-medium">
-              {t('tab_collection_selected', String(state.selectedTabIds.size))}
-            </span>
-            <div className="ml-auto flex gap-1.5">
-              <button
-                onClick={onBack}
-                className="rounded-lg border border-[color:var(--tab-border-strong)] bg-[color:var(--tab-surface)] px-3 py-1.5 text-[11px] font-medium text-[var(--tab-text)] transition-all duration-200 hover:bg-[color:var(--tab-surface-muted)] active:scale-95"
-              >
-                {t('btn_cancel')}
+      <header className="flex shrink-0 items-center gap-3 border-b border-[color:var(--tab-border)] bg-[color:var(--tab-surface)] px-3 py-2">
+        <button aria-label={t('popup_back')} disabled={isCollecting || pending} onClick={onBack} className="rounded-lg p-2 hover:bg-[color:var(--tab-surface-muted)] disabled:opacity-40">
+          <ArrowLeft size={17} />
+        </button>
+        <div className="flex flex-1 gap-1 rounded-xl bg-[color:var(--tab-surface-muted)] p-1">
+          {(['current', 'saved'] as const).map(mode => {
+            const active = saved === (mode === 'saved');
+            return (
+              <button key={mode} disabled={locked} aria-pressed={active} onClick={() => setView(mode)}
+                className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-medium ${active ? 'bg-[color:var(--tab-surface)] shadow-sm' : 'text-[var(--tab-text-muted)]'}`}>
+                {t(mode === 'saved' ? 'tab_collection_saved' : 'tab_collection_current')}
               </button>
-              <button
-                onClick={handlers.handleShowOptions}
-                disabled={state.isCollecting || state.selectedTabIds.size === 0}
-                className="rounded-lg border border-[color:var(--tab-border-strong)] bg-[color:var(--tab-surface)] px-3 py-1.5 text-[11px] font-medium text-[var(--tab-text)] transition-all duration-200 hover:bg-[color:var(--tab-surface-muted)] disabled:cursor-not-allowed disabled:opacity-40 active:scale-95"
-              >
-                {t('tab_collection_options')}
-              </button>
-              <button
-                onClick={handlers.handleQuickCollect}
-                disabled={state.isCollecting || state.selectedTabIds.size === 0}
-                className="rounded-lg px-4 py-1.5 text-[11px] font-semibold shadow-sm transition-all duration-200 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40 active:scale-95"
-                style={{
-                  background: `linear-gradient(90deg, var(--tab-popup-success-from), var(--tab-popup-success-to))`,
-                  color: 'var(--tab-popup-success-text)',
-                }}
-              >
-                {state.isCollecting ? (
-                  <span className="flex items-center justify-center gap-1">
-                    <svg className="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24" style={{ color: 'var(--tab-popup-success-text)' }}>
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
-                    {t('tab_collection_collecting')}
-                  </span>
-                ) : (
-                  t('tab_collection_collect')
-                )}
-              </button>
+            );
+          })}
+        </div>
+      </header>
+      {state.error && !pending && <ErrorMessage message={state.error} onDismiss={() => state.setError(null)} />}
+      {state.successMessage && <SuccessMessage message={state.successMessage} onDismiss={() => state.setSuccessMessage(null)} />}
+      {showCloseConfirm && (
+        <CloseTabsConfirm collectedCount={state.collectedTabIds.length}
+          onCloseTabs={() => handlers.handleCloseTabs(state.collectedTabIds)} onKeepTabs={handlers.handleKeepTabs} />
+      )}
+      {pending && (
+        <section className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 text-xs">
+          <h2 role="alert" className="text-sm font-semibold">{t('tab_collection_notes_pending')}</h2>
+          <p className="leading-5 text-[var(--tab-text-muted)]">{t('tab_collection_pending_help')}</p>
+          {pendingNotes.map(note => (
+            <div key={note.tabId} className="space-y-1 rounded-xl border border-[color:var(--tab-border)] p-3">
+              <p className="truncate font-medium">{tabs.find(tab => tab.id === note.tabId)?.title}</p>
+              <p className="select-text whitespace-pre-wrap break-words">{note.content}</p>
+              {!note.itemId && <p className="text-[var(--tab-text-muted)]">{t('tab_collection_unmatched')}</p>}
             </div>
+          ))}
+          <div className="flex justify-end gap-2">
+            <button className={secondary} disabled={isCollecting} onClick={handlers.finishWithoutNotes}>{t('tab_collection_skip_notes')}</button>
+            {pendingNotes.some(note => note.itemId) && (
+              <button className={primary} disabled={isCollecting} onClick={handlers.retryPendingNotes}>{t('tab_collection_retry_notes')}</button>
+            )}
           </div>
-        </header>
-
-        {state.showCloseConfirm && (
-          <CloseTabsConfirm
-            collectedCount={state.collectedTabIds.length}
-            onCloseTabs={() => handlers.handleCloseTabs(state.collectedTabIds)}
-            onKeepTabs={handlers.handleKeepTabs}
-          />
-        )}
-
-        <main className={`relative flex-1 space-y-3 overflow-y-auto px-4 pb-5 bg-[color:var(--tab-popup-bg)] ${state.showCloseConfirm ? 'pt-[180px]' : 'pt-[60px]'}`}>
-          {state.isLoading ? (
-            <section className="flex items-center gap-3 rounded-2xl border border-[color:var(--tab-border)] bg-[color:var(--tab-surface)] p-4 text-sm text-[var(--tab-text)] shadow-sm">
-              <LoadingSpinner />
-              <p>{t('tab_collection_loading')}</p>
-            </section>
+        </section>
+      )}
+      {!pending && !showCloseConfirm && (
+        <main hidden={saved} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+          {state.isLoading ? <p className="text-sm">{t('tab_collection_loading')}</p> : !tabs.length ? (
+            <p className="text-sm">{t('error_no_tabs_to_collect')}</p>
           ) : (
             <>
-              <section className="rounded-2xl border border-[color:var(--tab-border)] bg-[color:var(--tab-surface)] p-3 shadow-sm">
-                <button
-                  onClick={handlers.toggleAll}
-                  className="flex w-full items-center justify-between rounded-xl bg-[color:var(--tab-surface-muted)] px-4 py-2 text-sm font-medium text-[var(--tab-text)] transition-all duration-200 hover:opacity-90 active:scale-95"
-                >
-                  <span>{state.selectedTabIds.size === state.tabs.length ? t('tab_collection_deselect_all') : t('tab_collection_select_all')}</span>
-                  <span className="text-xs text-[var(--tab-text-muted)]">
-                    {state.selectedTabIds.size} / {state.tabs.length}
-                  </span>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[var(--tab-text-muted)]">{t('tab_collection_selected', String(selectedTabIds.size))} / {tabs.length}</span>
+                <button disabled={locked} onClick={handlers.toggleAll} className="rounded-lg px-2 py-1 hover:bg-[color:var(--tab-surface-muted)]">
+                  {t(selectedTabIds.size === tabs.length ? 'tab_collection_deselect_all' : 'tab_collection_select_all')}
                 </button>
-              </section>
-
-              <section className="space-y-2">
-                {state.tabs.map((tab) => {
-                  const isSelected = state.selectedTabIds.has(tab.id);
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => handlers.toggleTab(tab.id)}
-                      className={`group w-full rounded-2xl border p-3 text-left transition-all duration-200 active:scale-[0.98] ${
-                        isSelected
-                          ? 'border-[color:var(--tab-message-success-border)] bg-[color:var(--tab-message-success-bg)] shadow-md'
-                          : 'border-[color:var(--tab-border)] bg-[color:var(--tab-surface)] hover:bg-[color:var(--tab-surface-muted)]'
-                      }`}
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className={`mt-0.5 flex h-5 w-5 items-center justify-center rounded-md border-2 transition-all duration-200 ${
-                          isSelected
-                            ? 'border-[color:var(--tab-popup-success-from)] bg-[color:var(--tab-popup-success-from)]'
-                            : 'border-[color:var(--tab-border-strong)] bg-[color:var(--tab-surface)]'
-                        }`}>
-                          {isSelected && (
-                            <svg className="h-3 w-3 text-[var(--tab-popup-success-text)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                            </svg>
-                          )}
-                        </div>
-                        {tab.favIconUrl && (
-                          <img src={tab.favIconUrl} alt="" className="h-5 w-5 rounded" />
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <p className="truncate text-sm font-medium text-[var(--tab-text)]">{tab.title}</p>
-                          <p className="truncate text-xs text-[var(--tab-text-muted)]">{tab.url}</p>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </section>
+              </div>
+              {!canCollect && groupStatus !== 'loading' && <p className="text-xs">{t('tab_collection_cannot_collect')}</p>}
+              {canCollect && groupStatus === 'failed' && <p className="text-xs">{t('tab_collection_load_groups_failed')}</p>}
+              <ul className="space-y-2">
+                {tabs.map(tab => (
+                  <TabDraftRow key={tab.id} tab={tab} selected={selectedTabIds.has(tab.id)} disabled={locked}
+                    canAnnotate={canAnnotate} draft={state.noteDrafts.get(tab.id) ?? ''}
+                    onToggle={() => handlers.toggleTab(tab.id)} onDraft={text => state.setNoteDraft(tab.id, text)} />
+                ))}
+              </ul>
             </>
           )}
         </main>
-      </div>
+      )}
+      {!saved && !pending && !showCloseConfirm && canCollect && (
+        <footer className="flex shrink-0 justify-end gap-2 border-t border-[color:var(--tab-border)] bg-[color:var(--tab-surface)] px-4 py-3">
+          <button className={secondary} disabled={disabled} onClick={handlers.handleShowOptions}>{t('tab_collection_options')}</button>
+          {canCreate && (
+            <button className={`${primary} inline-flex items-center gap-2`} disabled={disabled} onClick={handlers.handleQuickCollect}>
+              {isCollecting && <LoaderCircle size={14} className="animate-spin" />}
+              {t(isCollecting ? 'tab_collection_collecting' : 'tab_collection_collect')}
+            </button>
+          )}
+        </footer>
+      )}
+      {view !== 'initial' && (
+        <section hidden={!saved} className="min-h-0 flex-1 overflow-y-auto p-4 text-sm">
+          {groupStatus === 'loading' && <p role="status">{t('tab_collection_loading')}</p>}
+          {groupStatus === 'forbidden' && <p>{t('tab_collection_no_read')}</p>}
+          {groupStatus === 'failed' && <ErrorMessage message={t('tab_collection_load_groups_failed')} onRetry={state.reloadGroups} />}
+          {groupStatus === 'ready' && <TabGroupNotesPanel config={config} groups={groups} canAppend={state.canAppend} canManage={state.canManage} />}
+        </section>
+      )}
     </div>
   );
 }

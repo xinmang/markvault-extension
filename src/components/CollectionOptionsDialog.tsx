@@ -14,6 +14,8 @@ export interface CollectionOption {
 
 interface CollectionOptionsDialogProps {
   tabCount: number;
+  canCreate?: boolean;
+  canAddToGroup?: boolean;
   groups: TMarksTabGroup[];
   onConfirm: (option: CollectionOption) => void;
   onCancel: () => void;
@@ -22,12 +24,14 @@ interface CollectionOptionsDialogProps {
 
 export function CollectionOptionsDialog({
   tabCount,
+  canCreate = true,
+  canAddToGroup = true,
   groups,
   onConfirm,
   onCancel,
   onCreateFolder,
 }: CollectionOptionsDialogProps) {
-  const [mode, setMode] = useState<'new' | 'existing' | 'folder'>('new');
+  const [mode, setMode] = useState<CollectionOption['mode']>(canCreate ? 'new' : 'existing');
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
   const [selectedFolderId, setSelectedFolderId] = useState<string>('__new__');
   const [newGroupTitle, setNewGroupTitle] = useState<string>('');
@@ -41,6 +45,8 @@ export function CollectionOptionsDialog({
 
   const folders = groups.filter(g => g.is_folder === 1);
   const regularGroups = groups.filter(g => g.is_folder === 0);
+  const allowExisting = canAddToGroup && regularGroups.length > 0;
+  const allowFolder = canCreate && (folders.length > 0 || Boolean(onCreateFolder));
 
   useEffect(() => {
     // 淡入动画
@@ -61,6 +67,7 @@ export function CollectionOptionsDialog({
   }, [mode, regularGroups, folders, selectedGroupId, selectedFolderId]);
 
   const handleConfirm = async () => {
+    if (mode === 'existing' ? !allowExisting : !canCreate) return;
     const option: CollectionOption = { mode };
 
     if (mode === 'existing') {
@@ -155,9 +162,10 @@ export function CollectionOptionsDialog({
           {/* Left: Icon buttons */}
           <div className="w-14 border-r border-[color:var(--tab-border)] bg-[color:var(--tab-surface-muted)] py-3 flex flex-col items-center space-y-2 overflow-y-auto">
             <button
+              disabled={!canCreate}
               onClick={() => setMode('new')}
               title={t('collection_create_group')}
-              className={`w-10 h-10 flex items-center justify-center rounded-lg transition-all ${
+              className={`disabled:opacity-50 disabled:cursor-not-allowed w-10 h-10 flex items-center justify-center rounded-lg transition-all ${
                 mode === 'new'
                   ? 'bg-[var(--tab-popup-primary-from)] text-[var(--tab-popup-primary-text)] shadow-md'
                   : 'bg-[color:var(--tab-surface)] text-[var(--tab-text-muted)] hover:bg-[color:var(--tab-surface-muted)] hover:text-[var(--tab-text)] border border-[color:var(--tab-border)]'
@@ -168,12 +176,12 @@ export function CollectionOptionsDialog({
 
             <button
               onClick={() => setMode('existing')}
-              disabled={regularGroups.length === 0}
+              disabled={!allowExisting}
               title={regularGroups.length === 0 ? t('collection_no_groups') : t('collection_add_to_existing')}
               className={`w-10 h-10 flex items-center justify-center rounded-lg transition-all ${
                 mode === 'existing'
                   ? 'bg-[var(--tab-popup-primary-from)] text-[var(--tab-popup-primary-text)] shadow-md'
-                  : regularGroups.length === 0
+                  : !allowExisting
                   ? 'bg-[color:var(--tab-surface)] text-[var(--tab-text-muted)] opacity-50 cursor-not-allowed'
                   : 'bg-[color:var(--tab-surface)] text-[var(--tab-text-muted)] hover:bg-[color:var(--tab-surface-muted)] hover:text-[var(--tab-text)] border border-[color:var(--tab-border)]'
               }`}
@@ -183,12 +191,12 @@ export function CollectionOptionsDialog({
 
             <button
               onClick={() => setMode('folder')}
-              disabled={folders.length === 0}
-              title={folders.length === 0 ? t('collection_no_folders') : t('collection_add_to_folder')}
+              disabled={!allowFolder}
+              title={t('collection_add_to_folder')}
               className={`w-10 h-10 flex items-center justify-center rounded-lg transition-all ${
                 mode === 'folder'
                   ? 'bg-[var(--tab-popup-primary-from)] text-[var(--tab-popup-primary-text)] shadow-md'
-                  : folders.length === 0
+                  : !allowFolder
                   ? 'bg-[color:var(--tab-surface)] text-[var(--tab-text-muted)] opacity-50 cursor-not-allowed'
                   : 'bg-[color:var(--tab-surface)] text-[var(--tab-text-muted)] hover:bg-[color:var(--tab-surface-muted)] hover:text-[var(--tab-text)] border border-[color:var(--tab-border)]'
               }`}

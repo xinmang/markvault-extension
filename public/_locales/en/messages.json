@@ -184,7 +184,7 @@
     "description": "Collect tabs"
   },
   "popup_collect_tabs_desc": {
-    "message": "One-click collect all tabs in current window, free up memory",
+    "message": "Collect tabs and manage notes in saved groups",
     "description": "Collect tabs description"
   },
   "popup_batch_collect": {
@@ -635,9 +635,20 @@
   "tooltip_edit_title_collapse": { "message": "Edit title (click to collapse)", "description": "Edit title collapse tooltip" },
   "tooltip_edit_desc_expand": { "message": "Edit description (click to expand)", "description": "Edit desc expand tooltip" },
   "tooltip_edit_desc_collapse": { "message": "Edit description (click to collapse)", "description": "Edit desc collapse tooltip" },
+  "tab_collection_current": { "message": "Current window" },
+  "tab_collection_saved": { "message": "Saved groups" },
+  "tab_collection_note_for": { "message": "Note for “$title$”", "placeholders": { "title": { "content": "$1" } } },
+  "tab_collection_note_placeholder": { "message": "Write a note for this tab…" },
+  "tab_collection_note_private": { "message": "Private · saved with the selected tab" },
   "tab_collection_note_too_long": { "message": "Each note can have up to 2,000 characters." },
   "tab_collection_note_tab_changed": { "message": "A tab with a note closed or navigated. Deselect it or reopen the popup to check." },
   "tab_collection_notes_pending": { "message": "Tabs collected. These notes are unconfirmed." },
+  "tab_collection_pending_help": { "message": "Check MarkVault before retrying to avoid duplicates. Only notes with a confirmed target will be retried. Copy any drafts you need before leaving this popup." },
+  "tab_collection_unmatched": { "message": "Could not identify the saved tab. Copy the note and add it manually." },
+  "tab_collection_skip_notes": { "message": "Discard drafts" },
+  "tab_collection_retry_notes": { "message": "Retry notes" },
+  "tab_collection_no_read": { "message": "Viewing saved groups and notes requires tab_groups.read." },
+  "tab_collection_cannot_collect": { "message": "New groups require tab_groups.create. Adding tabs to an existing group requires tab_groups.read and tab_groups.update." },
   "tab_group_notes_open": { "message": "Open in a new tab" },
   "tab_group_notes_open_failed": { "message": "Could not open this page. Try again later." },
   "tab_group_notes_group": { "message": "Tab group" },

@@ -12,7 +12,7 @@ interface CloseTabsConfirmProps {
 
 export function CloseTabsConfirm({ collectedCount, onCloseTabs, onKeepTabs }: CloseTabsConfirmProps) {
   return (
-    <div className="fixed top-[60px] left-0 right-0 z-40 px-4 pt-2 animate-in slide-in-from-top-5 fade-in duration-300">
+    <div className="px-4 pt-3 animate-in slide-in-from-top-5 fade-in duration-300">
       <section
         className="rounded-2xl border border-[color:var(--tab-message-success-border)] p-4 shadow-lg"
         style={{
