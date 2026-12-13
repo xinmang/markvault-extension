@@ -15,9 +15,7 @@ export function CloseTabsConfirm({ collectedCount, onCloseTabs, onKeepTabs }: Cl
     <div className="px-4 pt-3 animate-in slide-in-from-top-5 fade-in duration-300">
       <section
         className="rounded-2xl border border-[color:var(--tab-message-success-border)] p-4 shadow-lg"
-        style={{
-          background: `linear-gradient(135deg, var(--tab-message-success-bg), var(--tab-message-success-icon-bg))`,
-        }}
+        style={{ backgroundColor: 'var(--tab-message-success-bg)' }}
       >
         <div className="mb-3 flex items-start gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[color:var(--tab-message-success-icon-bg)]">
@@ -43,7 +41,7 @@ export function CloseTabsConfirm({ collectedCount, onCloseTabs, onKeepTabs }: Cl
             onClick={onCloseTabs}
             className="flex-1 rounded-xl px-4 py-2 text-sm font-semibold shadow-sm transition-all duration-200 hover:shadow-md active:scale-95"
             style={{
-              background: `linear-gradient(90deg, var(--tab-popup-success-from), var(--tab-popup-success-to))`,
+              backgroundColor: 'var(--tab-popup-success-from)',
               color: 'var(--tab-popup-success-text)',
             }}
           >

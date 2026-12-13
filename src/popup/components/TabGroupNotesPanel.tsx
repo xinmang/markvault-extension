@@ -71,7 +71,7 @@ export function TabGroupNotesPanel({ config, groups, canAppend, canManage }: Tab
         </select>
       </label>
       {!group.items?.length && <p className="py-3 text-center text-[var(--tab-text-muted)]">{t('tab_group_notes_no_items')}</p>}
-      <ul key={store.version} className="space-y-1.5">
+      <ul key={store.version} className="popup-tab-list space-y-1.5">
         {group.items?.map(item => {
           const data = store.get(item);
           const active = expanded === item.id;

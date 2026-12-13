@@ -131,7 +131,7 @@ export function ScreenshotPreview({ theme, pageUrl, onClose }: ScreenshotPreview
     'rounded-lg border border-[var(--tab-popup-border-strong)] bg-[var(--tab-popup-surface)] px-3 py-1.5 text-xs font-medium text-[var(--tab-popup-text)] transition-all hover:bg-[var(--tab-popup-action-neutral-bg)] disabled:cursor-not-allowed disabled:opacity-40 active:scale-95';
 
   return (
-    <div className="absolute inset-0 z-50 flex flex-col bg-[var(--tab-popup-surface)]" role="dialog" aria-modal="true" aria-label={t('popup_screenshot_preview')}>
+    <div className="mv-glass-dialog absolute inset-0 z-50 flex flex-col bg-[var(--tab-popup-surface)]" role="dialog" aria-modal="true" aria-label={t('popup_screenshot_preview')}>
       <header className="flex shrink-0 items-center gap-2 border-b border-[var(--tab-popup-border)] px-3 py-2">
         <p className="text-sm font-semibold text-[var(--tab-popup-text)]">{t('popup_screenshot_preview')}</p>
         {state.status === 'ready' && (

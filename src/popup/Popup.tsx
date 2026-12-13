@@ -2,7 +2,7 @@
  * Popup 主组件（协调器）
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '@/lib/store';
 import { PRIVATE_NOTE_LIMIT } from '@/types/page-notes';
 import { isAIConfigured, isDescriptionAIActive } from '@/lib/services/ai-connection';
@@ -20,7 +20,7 @@ import { usePopupState, useTitleSync, useDescriptionSync } from './hooks/usePopu
 import { useBookmarkHandlers } from './hooks/useBookmarkHandlers';
 import { useNewtabHandlers } from './hooks/useNewtabHandlers';
 import { type TagTheme } from '@/lib/utils/tagStyles';
-import { applyTheme, applyThemeStyle } from '@/lib/utils/themeManager';
+import { useStoredTheme } from '@/lib/hooks/useStoredTheme';
 import { t } from '@/lib/i18n';
 
 export function Popup() {
@@ -79,18 +79,16 @@ export function Popup() {
 
   const tagTheme: TagTheme = (config?.preferences?.tagTheme ?? 'classic') as TagTheme;
 
-  useEffect(() => {
-    loadConfig();
-    loadExistingTags();
-  }, []);
+  const glass = useStoredTheme('popup', config?.preferences);
 
+  // 严格模式会重复执行挂载效果，沿用同一次配置读取。
+  const started = useRef(false);
   useEffect(() => {
-    applyTheme(config?.preferences?.theme ?? 'auto');
-  }, [config?.preferences?.theme]);
-
-  useEffect(() => {
-    applyThemeStyle(config?.preferences?.themeStyle ?? 'tmarks');
-  }, [config?.preferences?.themeStyle]);
+    if (started.current) return;
+    started.current = true;
+    if (!config) void loadConfig();
+    void loadExistingTags();
+  }, [config, loadConfig, loadExistingTags]);
 
   const isConfigured = Boolean(config && config.bookmarkSite.apiKey);
   const isAIEnabled = Boolean(
@@ -148,10 +146,15 @@ export function Popup() {
   const handleSelectNewTab = () => { popupState.setViewMode('newtab'); popupState.setInitialized(false); };
   const handleBackToSelector = () => popupState.setViewMode('selector');
 
+  // 配置返回前不绘制错误主题的选择页，读取失败时仍可进入设置。
+  if (!config && !error) return null;
+
   // Mode selector view
   if (popupState.viewMode === 'selector') {
     return (
       <ModeSelector
+        glass={glass}
+        bookmarkApiUrl={config?.bookmarkSite.apiUrl}
         onSelectBookmark={handleSelectBookmark}
         onSelectNewTab={handleSelectNewTab}
         onSelectTabCollection={handleSelectTabCollection}
@@ -173,10 +176,10 @@ export function Popup() {
 
   // Main view (bookmark or newtab mode)
   return (
-    <div className="relative h-[600px] max-h-screen w-[380px] overflow-hidden rounded-2xl bg-[var(--tab-popup-surface)] text-[var(--tab-popup-text)] shadow-2xl">
+    <div className="mv-glass-canvas relative h-[600px] max-h-screen w-[380px] overflow-hidden rounded-2xl bg-[var(--tab-popup-surface)] text-[var(--tab-popup-text)] shadow-2xl">
       <div className="relative flex h-full flex-col">
         {/* Header */}
-        <header className="relative z-20 shrink-0 border-b border-[var(--tab-popup-border)] bg-[var(--tab-popup-surface)] px-3 pt-2 pb-2.5 shadow-sm">
+        <header className="mv-glass-bar popup-editor-bar relative z-20 shrink-0 border-b border-[var(--tab-popup-border)] bg-[var(--tab-popup-surface)] px-3 pt-2 pb-2.5 shadow-sm">
           <div className="flex items-center gap-2">
             <button onClick={handleBackToSelector} className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-[var(--tab-popup-text-muted)] transition-all hover:bg-[var(--tab-popup-action-neutral-bg)] active:scale-95" title={t('popup_back')}>
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
@@ -204,13 +207,13 @@ export function Popup() {
 
         {/* NewTab 保存位置固定栏 */}
         {popupState.viewMode === 'newtab' && (
-          <div className="shrink-0 border-b border-[var(--tab-popup-save-target-border)] bg-[var(--tab-popup-save-target-bg)] px-4 py-2">
+          <div className="popup-save-target shrink-0 border-b border-[var(--tab-popup-save-target-border)] bg-[var(--tab-popup-save-target-bg)] px-4 py-2">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+              <div className="popup-folder-path flex items-center gap-2">
                 <svg className="h-4 w-4 text-[var(--tab-popup-save-target-icon)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
                 </svg>
-                <span className="text-sm font-semibold text-[var(--tab-popup-save-target-text)]">{newtabHandlers.currentSaveTargetPath}</span>
+                <span title={newtabHandlers.currentSaveTargetPath} className="text-sm font-semibold text-[var(--tab-popup-save-target-text)]">{newtabHandlers.currentSaveTargetPath}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 {newtabHandlers.hasUserSelectedFolder ? (
@@ -235,7 +238,7 @@ export function Popup() {
         />
 
         {/* Main Content */}
-        <main className={`relative min-h-0 flex-1 overflow-hidden bg-[var(--tab-popup-bg)] px-4 pt-3 pb-4 ${popupState.viewMode === 'newtab' ? 'flex flex-col' : 'space-y-2.5 overflow-y-auto'}`}>
+        <main className={`popup-editor relative min-h-0 flex-1 overflow-hidden bg-[var(--tab-popup-bg)] px-4 pt-3 pb-4 ${popupState.viewMode === 'newtab' ? 'flex flex-col' : 'space-y-2.5 overflow-y-auto'}`}>
           {/* NewTab Mode */}
           {popupState.viewMode === 'newtab' && (
             <NewtabModeView
@@ -298,7 +301,7 @@ export function Popup() {
 
         {/* Footer - Custom Tag Input (only for bookmark mode) */}
         {popupState.viewMode === 'bookmark' && (
-          <footer className="shrink-0 rounded-t-2xl border-t border-[var(--tab-popup-footer-border)] bg-[var(--tab-popup-footer-bg)] px-3 pt-2 pb-2.5 shadow-sm">
+          <footer className="mv-glass-bar shrink-0 rounded-t-2xl border-t border-[var(--tab-popup-footer-border)] bg-[var(--tab-popup-footer-bg)] px-3 pt-2 pb-2.5 shadow-sm">
             <div className="flex items-center gap-2">
               <svg className="h-4 w-4 flex-shrink-0 text-[var(--tab-popup-text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
               <input type="text" value={popupState.customTagInput} onChange={(e) => popupState.setCustomTagInput(e.target.value)} onKeyPress={(e) => bookmarkHandlers.handleKeyPress(e, popupState.customTagInput, popupState.setCustomTagInput)} placeholder={t('placeholder_add_tag')} className="flex-1 rounded-xl border border-[var(--tab-popup-input-border)] bg-[var(--tab-popup-input-bg)] px-3 py-1.5 text-sm text-[var(--tab-popup-input-text)] placeholder:text-[var(--tab-popup-input-placeholder)] focus:border-[var(--tab-popup-input-focus-border)] focus:outline-none focus:ring-2 focus:ring-[var(--tab-popup-input-focus-ring)]" />

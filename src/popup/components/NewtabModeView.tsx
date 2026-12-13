@@ -32,6 +32,7 @@ export function NewtabModeView({
   isAIEnabled,
   isRecommending,
 }: NewtabModeViewProps) {
+  const currentPath = newtabFolders.find((f) => f.id === currentNewtabFolderId)?.path || 'MarkVault';
   const formatPathDisplay = (path: string) => {
     const parts = path.split('/');
     if (parts.length <= 2) return path;
@@ -39,7 +40,7 @@ export function NewtabModeView({
   };
 
   return (
-    <div className="flex h-full flex-col gap-2.5 pb-4">
+    <div className="popup-folders flex h-full flex-col gap-2.5 pb-4">
       <section className="flex-shrink-0 rounded-xl border border-[var(--tab-popup-section-gray-border)] bg-[var(--tab-popup-section-gray-bg)] p-3.5 shadow-lg">
         <div className="flex items-center gap-3">
           <label className="w-10 flex-shrink-0 text-xs font-medium text-[var(--tab-popup-text-muted)]">{t('label_title')}</label>
@@ -69,7 +70,7 @@ export function NewtabModeView({
 
       <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-[var(--tab-popup-section-emerald-border)] bg-gradient-to-br from-[var(--tab-popup-section-emerald-from)] to-[var(--tab-popup-section-emerald-to)] p-3.5 shadow-lg">
         <div className="mb-2 flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
+          <div className="popup-folder-path flex items-center gap-1.5">
             <button
               onClick={() => newtabRootId && enterNewtabFolder(newtabRootId)}
               className="rounded-md bg-[var(--tab-popup-action-emerald-bg)] px-2 py-0.5 text-xs text-[var(--tab-popup-action-emerald-text)] transition-colors hover:bg-[var(--tab-popup-action-emerald-bg-hover)]"
@@ -77,8 +78,8 @@ export function NewtabModeView({
             >
               {t('root_folder')}
             </button>
-            <p className="text-sm font-semibold text-[var(--tab-popup-text)]">
-              {newtabFolders.find((f) => f.id === currentNewtabFolderId)?.path || 'MarkVault'}/
+            <p title={currentPath} className="text-sm font-semibold text-[var(--tab-popup-text)]">
+              {currentPath}/
             </p>
           </div>
           <button
@@ -99,7 +100,7 @@ export function NewtabModeView({
         )}
 
         {!isAIEnabled && !isRecommending && newtabSuggestions.length === 0 && (
-          <div className="mb-2 rounded-lg border border-[var(--tab-popup-section-amber-border)] bg-gradient-to-br from-[var(--tab-popup-section-amber-from)] to-[var(--tab-popup-section-amber-to)] p-2.5">
+          <div className="mb-2 rounded-lg border border-[var(--tab-popup-section-amber-border)] bg-[color:var(--tab-popup-section-amber-from)] p-2.5">
             <div className="flex items-start gap-2">
               <svg className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--tab-popup-section-amber-icon)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />

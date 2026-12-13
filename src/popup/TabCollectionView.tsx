@@ -49,7 +49,7 @@ function TabCollectionSession({ config, onBack }: TabCollectionViewProps) {
   const disabled = locked || !selectedTabIds.size || invalid || state.checkingPermissions;
 
   return (
-    <div className="flex h-full w-[380px] flex-col overflow-hidden bg-[color:var(--tab-popup-bg)] text-[var(--tab-text)]">
+    <div className="mv-glass-canvas popup-collection flex h-full w-[380px] flex-col overflow-hidden bg-[color:var(--tab-popup-bg)] text-[var(--tab-text)]">
       {state.showOptionsDialog && (
         <CollectionOptionsDialog
           tabCount={selectedTabIds.size} groups={groups} canCreate={canCreate} canAddToGroup={canAddToGroup}
@@ -57,7 +57,7 @@ function TabCollectionSession({ config, onBack }: TabCollectionViewProps) {
           onCreateFolder={handlers.handleCreateFolder}
         />
       )}
-      <header className="flex shrink-0 items-center gap-3 border-b border-[color:var(--tab-border)] bg-[color:var(--tab-surface)] px-3 py-2">
+      <header className="mv-glass-bar flex shrink-0 items-center gap-3 border-b border-[color:var(--tab-border)] bg-[color:var(--tab-surface)] px-3 py-2">
         <button aria-label={t('popup_back')} disabled={isCollecting || pending} onClick={onBack} className="rounded-lg p-2 hover:bg-[color:var(--tab-surface-muted)] disabled:opacity-40">
           <ArrowLeft size={17} />
         </button>
@@ -112,7 +112,7 @@ function TabCollectionSession({ config, onBack }: TabCollectionViewProps) {
               </div>
               {!canCollect && groupStatus !== 'loading' && <p className="text-xs">{t('tab_collection_cannot_collect')}</p>}
               {canCollect && groupStatus === 'failed' && <p className="text-xs">{t('tab_collection_load_groups_failed')}</p>}
-              <ul className="space-y-2">
+              <ul className="popup-tab-list space-y-2">
                 {tabs.map(tab => (
                   <TabDraftRow key={tab.id} tab={tab} selected={selectedTabIds.has(tab.id)} disabled={locked}
                     canAnnotate={canAnnotate} draft={state.noteDrafts.get(tab.id) ?? ''}
@@ -124,7 +124,7 @@ function TabCollectionSession({ config, onBack }: TabCollectionViewProps) {
         </main>
       )}
       {!saved && !pending && !showCloseConfirm && canCollect && (
-        <footer className="flex shrink-0 justify-end gap-2 border-t border-[color:var(--tab-border)] bg-[color:var(--tab-surface)] px-4 py-3">
+        <footer className="mv-glass-bar flex shrink-0 justify-end gap-2 border-t border-[color:var(--tab-border)] bg-[color:var(--tab-surface)] px-4 py-3">
           <button className={secondary} disabled={disabled} onClick={handlers.handleShowOptions}>{t('tab_collection_options')}</button>
           {canCreate && (
             <button className={`${primary} inline-flex items-center gap-2`} disabled={disabled} onClick={handlers.handleQuickCollect}>

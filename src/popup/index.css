@@ -270,3 +270,198 @@ body {
   width: 0;
   height: 0;
 }
+
+/* 主面板沿用文档的中性底色，只有图标和操作按钮绘制玻璃。 */
+:root.theme-liquid-glass :is(.popup-modes, .popup-editor) {
+  background: transparent;
+}
+
+:root.theme-liquid-glass .popup-home header {
+  padding: 22px 20px 12px;
+}
+
+:root.theme-liquid-glass .popup-home header button {
+  border-radius: 50%;
+  color: var(--foreground);
+  background-color: var(--mv-glass-stage);
+}
+
+:root.theme-liquid-glass .popup-modes {
+  padding-block: 10px 12px;
+  scroll-padding-block: 10px;
+}
+
+:root.theme-liquid-glass .popup-modes > button {
+  background: var(--mv-glass-stage);
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 28px;
+  padding: 17px 15px;
+  min-height: 119px;
+  overflow-wrap: anywhere;
+  transform: none;
+}
+
+:root.theme-liquid-glass .popup-modes > button + button {
+  margin-top: 14px;
+}
+
+:root.theme-liquid-glass .popup-modes h2 {
+  font-size: 17px;
+  letter-spacing: -0.015em;
+}
+
+:root.theme-liquid-glass .popup-modes p {
+  line-height: 17px;
+  margin-top: 3px;
+}
+
+:root.theme-liquid-glass .popup-mode-badges > span {
+  font-weight: 500;
+  font-size: 10.5px;
+  border-radius: 999px;
+  padding: 2px 7px;
+  color: var(--foreground);
+  background: var(--mv-hover);
+}
+
+:root.theme-liquid-glass .popup-home-mark {
+  background: var(--foreground);
+  color: var(--background);
+  box-shadow: none;
+}
+
+:root.theme-liquid-glass .popup-mode-icon {
+  flex-shrink: 0;
+  transform: none;
+  border-radius: 16px;
+  background: var(--mv-glass-solid);
+  box-shadow: var(--mv-glass-shadow);
+}
+
+:root.theme-liquid-glass .popup-mode-icon svg {
+  color: var(--foreground);
+  width: 22px;
+  height: 22px;
+}
+
+:root.theme-liquid-glass .popup-home-mark svg {
+  color: inherit;
+}
+
+:root.theme-liquid-glass .popup-home footer {
+  position: static;
+  background: transparent;
+  padding: 12px 20px 20px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+:root.theme-liquid-glass .popup-home footer button {
+  background: var(--mv-glass-stage);
+  border-color: transparent;
+  box-shadow: none;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+:root.theme-liquid-glass .popup-footer-icon {
+  display: block;
+}
+
+:root.theme-liquid-glass .popup-home button:hover:not([data-glass-ready]) {
+  background-color: color-mix(in srgb, var(--mv-glass-stage), var(--foreground) 4%);
+}
+
+:root.theme-liquid-glass .popup-home button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* 引导页和编辑器沿用页面的纯色底和实色按钮。 */
+:root.theme-liquid-glass button.bg-gradient-to-r {
+  background: var(--mv-action);
+}
+
+:root.theme-liquid-glass .popup-onboarding {
+  box-shadow: none;
+  border-radius: 0;
+}
+
+:root.theme-liquid-glass .popup-onboarding footer button {
+  border-radius: 999px;
+  box-shadow: var(--mv-glass-shadow);
+}
+
+/* 长译文或多位计数时，保存和取消作为一组换行。 */
+:root.theme-liquid-glass .popup-editor-bar > div {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+:root.theme-liquid-glass .popup-editor-bar button {
+  white-space: nowrap;
+}
+
+/* 列表项和表单保留实色背景，避免滚动时逐项绘制。 */
+:root.theme-liquid-glass :is(.popup-editor, .popup-folders) > section {
+  background: var(--mv-glass-solid);
+  border-color: var(--mv-glass-edge);
+  border-radius: 16px;
+  box-shadow: var(--mv-glass-shadow);
+}
+
+:root.theme-liquid-glass.dark .popup-editor {
+  --tab-popup-section-emerald-icon: var(--tab-popup-action-emerald-text);
+  --tab-popup-section-amber-icon: var(--tab-popup-action-amber-text);
+}
+
+:root.theme-liquid-glass .popup-save-target {
+  --tab-message-info-icon: var(--tab-popup-primary-from);
+  background-color: var(--mv-glass-solid);
+}
+
+:root.theme-liquid-glass .popup-folder-path,
+:root.theme-liquid-glass .mv-glass-canvas :is(input, textarea) {
+  min-width: 0;
+}
+
+:root.theme-liquid-glass .popup-folder-path > :is(span, p) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root.theme-liquid-glass .popup-folder-path > :is(svg, button),
+:root.theme-liquid-glass .popup-folder-path + * {
+  flex-shrink: 0;
+}
+
+:root.theme-liquid-glass .popup-collection header [aria-pressed="true"] {
+  background-color: var(--mv-glass-strong);
+  color: var(--tab-popup-action-blue-text);
+  box-shadow: var(--mv-glass-shadow);
+}
+
+:root.theme-liquid-glass .popup-tab-list > li {
+  background-color: var(--mv-glass-solid);
+  box-shadow: inset 0 1px var(--mv-glass-edge);
+}
+
+:root.theme-liquid-glass .popup-tab-list > li:has([aria-pressed="true"], [aria-expanded="true"]) {
+  background-color: var(--mv-glass-strong);
+  border-color: var(--tab-popup-input-focus-border);
+}
+
+/* 共用对话框沿用原有遮罩，降低透明度时一并关闭遮罩模糊。 */
+:root.theme-liquid-glass .mv-glass-canvas .fixed:has(> [role="dialog"]) {
+  backdrop-filter: var(--mv-glass-filter);
+}
+
+:root.theme-liquid-glass .mv-glass-canvas .fixed > [role="dialog"] {
+  background-color: var(--mv-glass-strong);
+  border: 1px solid var(--mv-glass-edge);
+  box-shadow: var(--mv-glass-shadow);
+}
