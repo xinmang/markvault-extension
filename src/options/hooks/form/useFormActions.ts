@@ -2,12 +2,12 @@
  * 表单操作：保存、同步缓存、连接测试与恢复默认
  */
 
-import { useCallback, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useAppStore } from '@/lib/store'
 import { db } from '@/lib/db'
 import { TIMEOUTS } from '@/lib/constants/timeouts'
 import { t } from '@/lib/i18n'
-import { UserAPI } from '@/lib/api/user'
+import { testMarkVaultConnection } from './connectionPermissions'
 import { getAIProvider } from '@/lib/providers'
 import { generateDescription } from '@/lib/services/description-generator'
 import { getDescriptionConnection, getTagConnection } from '@/lib/services/ai-connection'
@@ -33,6 +33,15 @@ export function useFormActions(
   const { config, saveConfig, syncCache, setError, setSuccessMessage, setLoading } = useAppStore()
   const [testing, setTesting] = useState<ConnectionTestTarget | null>(null)
   const [testResults, setTestResults] = useState<Partial<Record<ConnectionTestTarget, ConnectionTestResult>>>({})
+
+  const markVaultRequest = useRef(0)
+
+  // 在绘制之前清除上一个站点的结果。即使改回原值，也不能接收修改前的响应。
+  useLayoutEffect(() => {
+    markVaultRequest.current++
+    setTesting(prev => prev === 'markvault' ? null : prev)
+    setTestResults(prev => prev.markvault ? { ...prev, markvault: undefined } : prev)
+  }, [formData.bookmarkApiUrl, formData.bookmarkApiKey])
 
   const flash = useCallback(
     (message: string) => {
@@ -77,14 +86,16 @@ export function useFormActions(
       const draft = draftConfig()
       if (!draft) return
       setTesting(target)
+      if (target === 'markvault') {
+        const request = ++markVaultRequest.current
+        const result = await testMarkVaultConnection(draft.bookmarkSite)
+        if (request !== markVaultRequest.current) return
+        const testedAt = Date.now()
+        setTestResults(prev => ({ ...prev, markvault: { ...result, testedAt } }))
+        setTesting(prev => prev === target ? null : prev)
+        return
+      }
       try {
-        if (target === 'markvault') {
-          if (!draft.bookmarkSite.apiKey) throw new Error(t('options_test_need_key'))
-          const api = new UserAPI({ apiKey: draft.bookmarkSite.apiKey, baseUrl: draft.bookmarkSite.apiUrl })
-          const me = (await api.getMe()) as { data?: { user?: { username?: string } } }
-          record(target, true, t('options_test_markvault_ok', me?.data?.user?.username || '—'))
-          return
-        }
         if (target === 'tags') {
           const connection = getTagConnection(draft)
           if (!connection) throw new Error(t('error_api_key_required'))
@@ -111,7 +122,7 @@ export function useFormActions(
       } catch (e) {
         record(target, false, e instanceof Error ? e.message : t('api_test_failed'))
       } finally {
-        setTesting(null)
+        setTesting(prev => prev === target ? null : prev)
       }
     },
     [draftConfig]

@@ -6,7 +6,7 @@ import { ExternalLink } from 'lucide-react';
 import { t } from '@/lib/i18n';
 import { TMARKS_URLS } from '@/lib/constants/urls';
 import type { ConnectionTestResult } from '../../hooks/form/types';
-import { Button, Field, SecretInput, SettingsCard, TestResultLine, TextInput } from '../ui';
+import { Button, Callout, Field, SecretInput, SettingsCard, TestResultLine, TextInput } from '../ui';
 
 interface ConnectionSectionProps {
   apiUrl: string;
@@ -30,6 +30,36 @@ export function buildApiKeyUrl(rawUrl: string): string | null {
     return null;
   }
   return `${base}/settings/general?section=api`;
+}
+
+function PermissionSummary({ result }: { result: ConnectionTestResult }) {
+  const checks = result.permissionChecks;
+  if (!checks) {
+    return <Callout variant="warning">{t('options_permissions_unknown')}</Callout>;
+  }
+  const limited = checks.some(check => check.missing.length > 0);
+  return (
+    <section className="space-y-2 text-xs" aria-label={t('options_permissions_title')}>
+      <h3 className="text-sm font-medium text-[color:var(--tab-options-title)]">
+        {t('options_permissions_title')}
+      </h3>
+      {limited && <Callout variant="warning">{t('options_permissions_limited')}</Callout>}
+      <dl className="divide-y divide-[color:var(--tab-options-card-border)]">
+        {checks.map(({ label, missing }) => (
+          <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+            <dt className="text-[color:var(--tab-options-text)]">{t(label)}</dt>
+            {missing.length ? (
+              <dd className="break-words text-[color:var(--tab-message-warning-icon)]">
+                {t('options_permissions_missing')} <code>{missing.join(', ')}</code>
+              </dd>
+            ) : (
+              <dd className="text-[color:var(--tab-message-success-icon)]">{t('options_permissions_granted')}</dd>
+            )}
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
 }
 
 export function ConnectionSection({ apiUrl, apiKey, onChange, onTest, isTesting, testResult }: ConnectionSectionProps) {
@@ -82,7 +112,14 @@ export function ConnectionSection({ apiUrl, apiKey, onChange, onTest, isTesting,
         ) : null}
       </div>
 
-      <TestResultLine result={testResult} pending={isTesting} pendingText={t('options_testing')} />
+      {!isTesting && testResult?.missingUserRead ? (
+        <div role="status"><Callout variant="warning">{testResult.message}</Callout></div>
+      ) : (
+        <>
+          <TestResultLine result={testResult} pending={isTesting} pendingText={t('options_testing')} />
+          {!isTesting && testResult?.ok && <PermissionSummary result={testResult} />}
+        </>
+      )}
     </SettingsCard>
   );
 }

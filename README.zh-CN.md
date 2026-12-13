@@ -41,7 +41,7 @@ Get-FileHash .\markvault-extension-chrome.zip -Algorithm SHA256 # Windows
 ## 连接 MarkVault
 
 1. 部署并登录 [MarkVault](https://github.com/xinmang/MarkVault)，在**设置 → API** 中创建 API Key。
-2. 在扩展设置中填写实例地址（例如 `https://bookmarks.example.com` 或 `http://localhost:8787`）和 API Key。
+2. 在扩展设置中填写实例地址（例如 `https://bookmarks.example.com` 或 `http://localhost:8787`）和 API Key。点击「测试连接」可核对书签、标签、私人备注及标签页组权限。自定义密钥缺少 `user.read` 时，扩展无法显示权限清单。
 3. 需要 AI 时，配置服务商、接口地址和密钥，再分别选择标签模型和描述模型。
 4. 网站截图默认对 `x.com`、`twitter.com`、`linux.do` 开启，可在扩展设置中增删网站。
 

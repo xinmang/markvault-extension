@@ -22,6 +22,9 @@ export interface ConnectionTestResult {
   ok: boolean
   message: string
   testedAt: number
+  /** 仅 MarkVault 连接检测使用，未返回清单时不推断各项权限。 */
+  permissionChecks?: Array<{ label: string; missing: string[] }>
+  missingUserRead?: boolean
 }
 
 export type ConnectionTestTarget = 'markvault' | 'tags' | 'description'
