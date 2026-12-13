@@ -5,6 +5,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Edit, FolderPlus } from 'lucide-react';
 import { t } from '@/lib/i18n';
+import { useStoredTheme } from '@/lib/hooks/useStoredTheme';
 import { useNewtabStore, useFaviconCache } from './hooks';
 import { useNewtabHandlers } from './hooks/useNewtabHandlers';
 import { Clock, Greeting, LunarDate, Poetry } from './components/display';
@@ -20,6 +21,7 @@ import { getFaviconUrl } from './utils/shortcuts';
 export function NewTab() {
   const { settings, isLoading, loadData, updateSettings, groups, activeView, activeGroupId, setActiveGroup, addItem, addHomeItem } = useNewtabStore();
   
+  const glass = useStoredTheme('newtab');
   useFaviconCache();
   useBrowserBookmarksSync();
   
@@ -66,7 +68,7 @@ export function NewTab() {
 
   if (isLoading) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-[#1a1a2e]">
+      <div className="w-full h-full flex items-center justify-center bg-[color:var(--tab-newtab-bg)]">
         <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
       </div>
     );
@@ -124,6 +126,7 @@ export function NewTab() {
         {settings.showSearch && (
           <div className="w-full max-w-2xl mb-6 animate-fadeIn px-4 relative z-20">
             <SearchBar
+              glass={glass}
               engine={settings.searchEngine}
               enableSuggestions={settings.enableSearchSuggestions}
               onEngineChange={(engine) => updateSettings({ searchEngine: engine })}

@@ -68,7 +68,7 @@ export function GroupSidebar({ onOpenSettings }: GroupSidebarProps) {
   };
 
   return (
-    <div className="fixed left-3 top-1/2 -translate-y-1/2 z-20 glass rounded-2xl p-2 animate-fadeIn flex flex-col gap-1">
+    <div className="fixed left-3 top-1/2 -translate-y-1/2 z-20 glass mv-group-sidebar rounded-2xl p-2 animate-fadeIn flex flex-col gap-1">
       {/* 首页按钮 */}
       <div
         className="relative"
@@ -76,6 +76,7 @@ export function GroupSidebar({ onOpenSettings }: GroupSidebarProps) {
         onMouseLeave={() => state.setHoveredGroup(null)}
       >
         <button
+          aria-pressed={activeView === 'home'}
           onClick={() => setActiveView('home')}
           className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all active:scale-90 ${
             activeView === 'home'
@@ -113,6 +114,7 @@ export function GroupSidebar({ onOpenSettings }: GroupSidebarProps) {
                 e.preventDefault();
                 state.setHoveredGroup(group.id);
               }}
+              aria-pressed={activeView === 'group' && activeGroupId === group.id}
               data-group-id={group.id}
               className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all active:scale-90 ${
                 activeView === 'group' && activeGroupId === group.id

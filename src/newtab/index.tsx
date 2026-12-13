@@ -4,6 +4,7 @@ import { NewTab } from './NewTab';
 import { initI18n } from '@/lib/i18n';
 import { logger } from '@/lib/utils/logger';
 import './index.css';
+import './liquid-glass.css';
 
 const root = document.getElementById('root');
 

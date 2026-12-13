@@ -1,0 +1,103 @@
+@import '../themes/glass-material.css';
+
+/* 壁纸由用户管理。亮色搜索栏和导航使用浅底深字，含白色文本的浮层保留深色衬底。 */
+:root.theme-liquid-glass {
+  --tab-newtab-bg: var(--mv-glass-base);
+  --mv-newtab-text: #0b0b0c;
+  --mv-newtab-muted: #424248;
+  --mv-newtab-accent: #0b0b0c;
+  --mv-newtab-selected: #00000014;
+  --mv-newtab-panel: rgb(18 19 21 / 89%);
+  --tab-glass-bg: var(--mv-newtab-panel);
+  --tab-glass-dark-bg: var(--mv-newtab-panel);
+  --tab-glass-dark-border: rgb(255 255 255 / 29%);
+  --tab-glass-modal-bg: rgb(18 19 21 / 97%);
+  --tab-glass-modal-border: var(--tab-glass-dark-border);
+  --tab-glass-modal-dark-bg: var(--tab-glass-modal-bg);
+  --tab-glass-modal-dark-border: var(--tab-glass-dark-border);
+}
+
+:root.theme-liquid-glass.dark {
+  --mv-newtab-text: #f4f4f5;
+  --mv-newtab-muted: #d3d3da;
+  --mv-newtab-accent: #fff;
+  --mv-newtab-selected: #ffffff24;
+  --mv-newtab-panel: rgb(13 14 16 / 91%);
+}
+
+:root.theme-liquid-glass :is(.glass, .glass-dark) {
+  border-color: var(--mv-glass-edge);
+  box-shadow: var(--mv-glass-shadow);
+  backdrop-filter: var(--mv-glass-filter);
+  will-change: auto;
+}
+
+:root.theme-liquid-glass :is(.mv-search-bar, .mv-group-sidebar) {
+  background-color: var(--mv-glass-solid);
+  backdrop-filter: none;
+  color: var(--mv-newtab-text);
+}
+
+:root.theme-liquid-glass .mv-search-bar {
+  --glass-tint: var(--mv-glass-solid);
+}
+
+:root.theme-liquid-glass .mv-group-sidebar > .h-px {
+  background-color: var(--mv-newtab-selected);
+}
+
+:root.theme-liquid-glass .mv-search-bar > input {
+  color: var(--mv-newtab-text);
+  min-width: 0;
+}
+
+:root.theme-liquid-glass .mv-search-bar > input::placeholder,
+:root.theme-liquid-glass .mv-search-bar > svg,
+:root.theme-liquid-glass .mv-search-bar > div > button svg,
+:root.theme-liquid-glass .mv-search-bar > button,
+:root.theme-liquid-glass .mv-group-sidebar > button,
+:root.theme-liquid-glass .mv-group-sidebar > div > button {
+  color: var(--mv-newtab-muted);
+}
+
+:root.theme-liquid-glass :is(.mv-search-bar, .mv-group-sidebar) > button:is(:hover, [aria-pressed='true']),
+:root.theme-liquid-glass .mv-group-sidebar > div > button:is(:hover, [aria-pressed='true']) {
+  background-color: var(--mv-newtab-selected);
+  color: var(--mv-newtab-accent);
+}
+
+:root.theme-liquid-glass .mv-search-bar:focus-within,
+:root.theme-liquid-glass :is(.mv-search-bar, .mv-group-sidebar) button:focus-visible {
+  outline: 2px solid var(--mv-newtab-accent);
+  outline-offset: 2px;
+}
+
+/* 快捷方式只保留填色和阴影，移除旧主题的扫光层，不逐个采样壁纸。 */
+:root.theme-liquid-glass :is(.liquid-glass-icon, .liquid-glass-folder, .liquid-glass-mini, .glass-card) {
+  background: var(--mv-newtab-selected);
+  backdrop-filter: none;
+  border-color: var(--mv-glass-edge);
+  box-shadow: var(--mv-glass-shadow);
+}
+
+:root.theme-liquid-glass .glass-refraction,
+:root.theme-liquid-glass .liquid-glass-icon::before,
+:root.theme-liquid-glass :is(.liquid-glass-folder, .liquid-glass-icon)::after {
+  display: none;
+  background: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root.theme-liquid-glass :is(.animate-fadeIn, .animate-scaleIn, .animate-springIn, .liquid-glass-icon, .liquid-glass-folder, .mv-search-bar) {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root.theme-liquid-glass,
+  :root.theme-liquid-glass.dark {
+    --mv-newtab-panel: #121315;
+    --tab-glass-modal-bg: #121315;
+  }
+}

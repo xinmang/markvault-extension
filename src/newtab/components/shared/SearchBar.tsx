@@ -2,6 +2,7 @@
  * 搜索框组件 - 支持搜索建议和书签搜索模式
  */
 
+import { GlassSurface } from '@/components/LiquidGlass';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { Search, BookMarked, Pin } from 'lucide-react';
 import { SEARCH_ENGINES, FAVICON_API } from '../../constants/index';
@@ -24,12 +25,13 @@ function getFaviconUrl(favicon: string | undefined, url: string): string {
 }
 
 interface SearchBarProps {
+  glass?: boolean;
   engine: SearchEngine;
   enableSuggestions?: boolean;
   onEngineChange?: (engine: SearchEngine) => void;
 }
 
-export function SearchBar({ engine, enableSuggestions = true, onEngineChange }: SearchBarProps) {
+export function SearchBar({ glass, engine, enableSuggestions = true, onEngineChange }: SearchBarProps) {
   const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [suggestions, setSuggestions] = useState<SearchResult[]>([]);
@@ -38,7 +40,7 @@ export function SearchBar({ engine, enableSuggestions = true, onEngineChange }: 
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
 
-  const { items, addItem, addHomeItem, activeView, activeGroupId } = useNewtabStore();
+  const { items, addItem, addHomeItem, activeView, activeGroupId, settings } = useNewtabStore();
   const { searchBookmarks, recordBookmarkClick } = useTMarksSync();
 
   const engineConfig = SEARCH_ENGINES.find((e) => e.id === engine) || SEARCH_ENGINES[0];
@@ -215,12 +217,14 @@ export function SearchBar({ engine, enableSuggestions = true, onEngineChange }: 
   return (
     <div className="relative">
       <div
+        data-glass-host={glass ? '' : undefined}
         className={`
           flex items-center gap-3 px-4 py-3 rounded-full
-          glass transition-all duration-200
+          glass mv-search-bar relative transition-all duration-200
           ${isFocused ? 'ring-2 ring-white/30 bg-white/15' : 'hover:bg-white/15'}
         `}
       >
+        {glass && <GlassSurface variant="search" material={settings.wallpaper.type === 'color' ? 'tinted' : 'clear'} />}
         {onEngineChange ? (
           <SearchEngineSelector current={engine} onChange={onEngineChange} />
         ) : (
@@ -244,6 +248,7 @@ export function SearchBar({ engine, enableSuggestions = true, onEngineChange }: 
         
         {/* 书签搜索模式切换按钮 */}
         <button
+          aria-pressed={bookmarkMode}
           onClick={() => setBookmarkMode(!bookmarkMode)}
           className={`p-2 rounded-full transition-all active:scale-90 ${
             bookmarkMode
