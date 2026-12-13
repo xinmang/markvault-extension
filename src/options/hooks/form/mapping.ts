@@ -3,6 +3,7 @@
  */
 
 import { StorageService, normalizeScreenshotDomains, pageNotesPreferences } from '@/lib/utils/storage'
+import { normalizeThemeStyle } from '@/lib/utils/themeManager'
 import { DEFAULT_PROMPT_TEMPLATE } from '@/lib/constants/prompts'
 import { NEWTAB_FOLDER_PROMPT_TEMPLATE } from '@/lib/constants/newtabPrompts'
 import { DESCRIPTION_PROMPT_TEMPLATE } from '@/lib/services/description-generator'
@@ -19,7 +20,7 @@ export function configToForm(config: StorageConfig): OptionsFormData {
   const service = aiConfig.descriptionService
   return {
     theme: preferences.theme ?? 'auto',
-    themeStyle: preferences.themeStyle ?? 'default',
+    themeStyle: normalizeThemeStyle(preferences.themeStyle),
     tagTheme: preferences.tagTheme ?? 'classic',
 
     bookmarkApiUrl: bookmarkSite.apiUrl,
@@ -92,7 +93,7 @@ export function formToConfig(form: OptionsFormData, current: StorageConfig): Sto
     preferences: {
       ...current.preferences,
       theme: form.theme,
-      themeStyle: form.themeStyle,
+      themeStyle: normalizeThemeStyle(form.themeStyle),
       tagTheme: form.tagTheme,
       enableAI: form.enableAI,
       maxSuggestedTags: clampInt(form.maxSuggestedTags, 1, 10, 5),

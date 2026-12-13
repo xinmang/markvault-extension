@@ -83,7 +83,7 @@ export function TopBar({ markVaultStatus, aiTagModel, aiDescriptionModel }: TopB
   const aiTitle = `${t('options_ai_tag_pill_label')}: ${aiTagModel || t('options_status_unconfigured')} · ${t('options_ai_desc_pill_label')}: ${aiDescriptionModel || t('options_status_no_description')}`;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[color:var(--tab-options-card-border)] bg-[color:var(--tab-options-card-bg)] backdrop-blur">
+    <header className="mv-options-header mv-glass-bar sticky top-0 z-30 border-b border-[color:var(--tab-options-card-border)] bg-[color:var(--tab-options-card-bg)] backdrop-blur">
       <div className="mx-auto flex max-w-[1100px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <img src="/icons/icon-48.png" alt="" className="h-6 w-6 flex-shrink-0 rounded" aria-hidden="true" />

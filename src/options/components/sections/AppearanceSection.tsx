@@ -4,22 +4,26 @@
 
 import type { FormPatch } from './types';
 import { t } from '@/lib/i18n';
+import type { ThemeStyle } from '@/types/config';
 import type { ThemeMode } from '@/types/form';
+import { ThemeStylePicker } from './ThemeStylePicker';
 import { Field, SegmentedControl, SettingsCard } from '../ui';
 
 interface AppearanceSectionProps {
+  glass?: boolean;
   theme: ThemeMode;
-  themeStyle: 'default' | 'bw' | 'tmarks';
+  themeStyle: ThemeStyle;
   tagTheme: 'classic' | 'mono' | 'bw';
   patch: (patch: FormPatch) => void;
   onReset: () => void;
 }
 
-export function AppearanceSection({ theme, themeStyle, tagTheme, patch, onReset }: AppearanceSectionProps) {
+export function AppearanceSection({ glass, theme, themeStyle, tagTheme, patch, onReset }: AppearanceSectionProps) {
   return (
     <SettingsCard title={t('options_appearance_card_title')} description={t('options_appearance_card_desc')}>
       <Field label={t('options_appearance_theme')} help={t('options_appearance_theme_help')}>
         <SegmentedControl<ThemeMode>
+          glass={glass}
           ariaLabel={t('options_appearance_theme')}
           value={theme}
           onChange={(value) => patch({ theme: value })}
@@ -32,20 +36,12 @@ export function AppearanceSection({ theme, themeStyle, tagTheme, patch, onReset 
       </Field>
 
       <Field label={t('options_appearance_style')} help={t('options_appearance_style_help')}>
-        <SegmentedControl<'default' | 'bw' | 'tmarks'>
-          ariaLabel={t('options_appearance_style')}
-          value={themeStyle}
-          onChange={(value) => patch({ themeStyle: value })}
-          options={[
-            { value: 'default', label: t('pref_style_default') },
-            { value: 'bw', label: t('pref_style_bw') },
-            { value: 'tmarks', label: 'MarkVault' },
-          ]}
-        />
+        <ThemeStylePicker glass={glass} value={themeStyle} onChange={(value) => patch({ themeStyle: value })} />
       </Field>
 
       <Field label={t('options_appearance_tag_style')} help={t('options_appearance_tag_style_help')}>
         <SegmentedControl<'classic' | 'mono' | 'bw'>
+          glass={glass}
           ariaLabel={t('options_appearance_tag_style')}
           value={tagTheme}
           onChange={(value) => patch({ tagTheme: value })}

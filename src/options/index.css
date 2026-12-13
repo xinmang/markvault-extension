@@ -350,3 +350,208 @@ html {
     scroll-behavior: auto;
   }
 }
+
+/* 液态玻璃设置页。画布只绘制背景，固定通知和保存条不嵌入模糊面板。 */
+:root.theme-liquid-glass .mv-options {
+  --options-bottom: 1.25rem;
+}
+
+:root.theme-liquid-glass .mv-options[data-dirty='true'] {
+  --options-bottom: calc(8rem + env(safe-area-inset-bottom));
+}
+
+:root.theme-liquid-glass .mv-options-body {
+  padding-bottom: max(8rem, var(--options-bottom));
+}
+
+:root.theme-liquid-glass .mv-options-notices {
+  max-height: 45dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  border-radius: 0.875rem;
+}
+
+:root.theme-liquid-glass .mv-options-notices:not(:empty) {
+  background-color: var(--mv-glass-strong);
+  box-shadow: var(--mv-glass-shadow);
+}
+
+:root.theme-liquid-glass .mv-options-save {
+  max-height: min(45dvh, calc(8rem + env(safe-area-inset-bottom)));
+  overflow-y: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+:root.theme-liquid-glass .mv-options-save[aria-hidden='true'] {
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/* 状态栏在窄屏随页面滚动，为长模型名和放大后的表单留出空间。 */
+@media (max-width: 1023px), (max-height: 400px) {
+  :root.theme-liquid-glass .mv-options-header {
+    position: relative;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root.theme-liquid-glass .mv-options-header > div,
+  :root.theme-liquid-glass .mv-options-header > div > div {
+    flex-wrap: nowrap;
+  }
+
+  :root.theme-liquid-glass .mv-options-header > div > div:first-child {
+    flex-shrink: 0;
+    max-width: 40%;
+  }
+}
+
+/* 滚动由导航面板承载，预留内边距，避免裁掉首末项的键盘焦点环。 */
+:root.theme-liquid-glass .mv-options-nav {
+  border: 1px solid var(--mv-glass-edge);
+  border-radius: 1.375rem;
+  padding: 0.625rem;
+  scroll-padding: 0.625rem;
+}
+
+:root.theme-liquid-glass .mv-options-tabs {
+  margin-inline: 0;
+  padding: 0.5rem;
+  overscroll-behavior-x: contain;
+}
+
+:root.theme-liquid-glass .mv-options-sidebar {
+  max-height: calc(100dvh - 76px - var(--options-bottom));
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+/* 极矮窗口让侧栏随文档滚动，避免顶栏和保存条挤掉整个导航区。 */
+@media (max-height: 400px) {
+  :root.theme-liquid-glass .mv-options-sidebar {
+    position: static;
+    max-height: 50dvh;
+  }
+}
+
+:root.theme-liquid-glass .mv-options-nav button {
+  border: 1px solid transparent;
+  border-radius: 999px;
+}
+
+:root.theme-liquid-glass .mv-options-nav button[aria-current='page'] {
+  color: var(--tab-options-pill-text);
+  background-color: var(--tab-options-pill-bg);
+  border-color: transparent;
+  font-weight: 600;
+  box-shadow: var(--mv-glass-shadow);
+}
+
+:root.theme-liquid-glass .mv-options-card {
+  border-radius: 1.75rem;
+  overflow-wrap: anywhere;
+}
+
+:root.theme-liquid-glass .mv-options-card > div > header {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--tab-options-tag-border);
+}
+
+/* 凹槽、按钮和开关只用填色和阴影，不在重复控件上叠加滤镜。 */
+:root.theme-liquid-glass .mv-options-card :is(.mv-options-input, select) {
+  min-width: 0;
+  border-radius: 0.875rem;
+  background-color: var(--tab-options-input-bg);
+}
+
+:root.theme-liquid-glass .mv-options-segments {
+  border-color: transparent;
+  border-radius: 1.125rem;
+}
+
+:root.theme-liquid-glass .mv-options-segments > button {
+  border-radius: 0.875rem;
+}
+
+:root.theme-liquid-glass .mv-options-button {
+  border-radius: 999px;
+}
+
+:root.theme-liquid-glass .mv-options-button[data-variant='secondary']:not(:hover) {
+  background-color: var(--mv-glass-stage);
+}
+
+:root.theme-liquid-glass .mv-options-button[data-variant='secondary'],
+:root.theme-liquid-glass .mv-options-card [role='switch'] > span {
+  box-shadow: var(--mv-glass-shadow);
+}
+
+:root.theme-liquid-glass .mv-options-button[data-variant='primary'] {
+  box-shadow: var(--mv-glass-shadow);
+}
+
+:root.theme-liquid-glass .mv-options-segments > button[aria-pressed='true'] {
+  background: var(--mv-glass-solid);
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow: var(--mv-glass-shadow);
+}
+
+/* 分段控件和主题色卡共用官方镜片，小屏两列布局也保留清晰的圆角边界。 */
+:root.theme-liquid-glass .mv-options-segments[role='radiogroup'] {
+  position: relative;
+  isolation: isolate;
+  gap: 4px;
+  padding: 4px;
+  border: 0;
+}
+
+:root.theme-liquid-glass .mv-options-segments[role='radiogroup'] > button {
+  min-height: 36px;
+  color: var(--muted-foreground);
+}
+
+:root.theme-liquid-glass .mv-options-segments[role='radiogroup'] > button[aria-checked='true'] {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+:root.theme-liquid-glass .mv-options-theme-styles[role='radiogroup'] {
+  border-radius: 1.25rem;
+}
+
+:root.theme-liquid-glass .mv-options-theme-styles[role='radiogroup'] > button {
+  min-height: 56px;
+  padding-inline: 8px;
+  border-radius: 0.875rem;
+}
+
+:root.theme-liquid-glass .mv-options-theme-styles:not([role='radiogroup']) > button[aria-pressed='true'] {
+  background-color: var(--mv-glass-strong);
+  box-shadow: inset 0 0 0 1px var(--mv-glass-edge), var(--mv-glass-shadow);
+}
+
+:root.theme-liquid-glass .mv-options-segments[data-glass-moving] [data-glass-highlight] {
+  opacity: 0;
+}
+
+:root.theme-liquid-glass .mv-options-save button {
+  min-height: 40px;
+  padding-inline: 20px;
+}
+
+/* 使用独立轮廓，避免控件高光覆盖 Tailwind 的阴影焦点环。 */
+:root.theme-liquid-glass .mv-options :focus-visible {
+  outline: 2px solid var(--tab-options-focus-blue);
+  outline-offset: 2px;
+}
+
+:root.theme-liquid-glass .mv-options main :focus-visible {
+  scroll-margin-block: 76px var(--options-bottom);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root.theme-liquid-glass .mv-options-card [role='switch'] > span {
+    transition: none;
+  }
+}

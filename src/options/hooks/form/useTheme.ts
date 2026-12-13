@@ -2,16 +2,14 @@
  * 主题管理
  */
 
-import { useEffect } from 'react'
-import { applyTheme, applyThemeStyle, initThemeListener } from '@/lib/utils/themeManager'
+import { useLayoutEffect } from 'react'
+import { applyThemeStyle, initThemeListener, type ThemeStyle } from '@/lib/utils/themeManager'
+import type { ThemeMode } from '@/types/form'
 
-export function useTheme(theme: 'light' | 'dark' | 'auto', themeStyle: 'default' | 'bw' | 'tmarks') {
-  useEffect(() => {
-    applyTheme(theme)
-    return initThemeListener(() => theme)
-  }, [theme])
+export function useTheme(theme: ThemeMode, themeStyle: ThemeStyle) {
+  useLayoutEffect(() => initThemeListener(() => theme), [theme])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     applyThemeStyle(themeStyle)
   }, [themeStyle])
 }

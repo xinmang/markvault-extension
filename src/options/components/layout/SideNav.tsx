@@ -62,7 +62,7 @@ export function SideNav({ active, onSelect }: SideNavProps) {
         aria-label={t('options_nav_aria')}
         className="mb-4 lg:hidden"
       >
-        <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
+        <div className="mv-options-nav mv-options-tabs mv-glass-surface -mx-4 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
           <div className="flex min-w-max gap-2">
             {SECTION_GROUPS.flatMap((group) =>
               group.items.map((item) => (
@@ -82,7 +82,7 @@ export function SideNav({ active, onSelect }: SideNavProps) {
 
       {/* ≥1024px：分组竖排导航 */}
       <nav aria-label={t('options_nav_aria')} className="hidden lg:block">
-        <div className="sticky top-[76px] space-y-5">
+        <div className="mv-options-nav mv-options-sidebar mv-glass-surface sticky top-[76px] space-y-5">
           {SECTION_GROUPS.map((group) => (
             <div key={group.id}>
               <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--tab-options-text-muted)]">

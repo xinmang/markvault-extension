@@ -2,11 +2,13 @@
  * 按钮：primary / secondary / ghost 三种外观，最小 36px 高度
  */
 
+import { GlassSurface } from '@/components/LiquidGlass';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  glass?: boolean;
   variant?: ButtonVariant;
   size?: 'sm' | 'md';
   icon?: ReactNode;
@@ -25,6 +27,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 export function Button({
+  glass,
   variant = 'secondary',
   size = 'md',
   icon,
@@ -38,9 +41,11 @@ export function Button({
   return (
     <button
       type={type}
+      data-glass-host={glass ? '' : undefined}
+      data-variant={variant}
       disabled={disabled || loading}
       className={[
-        'inline-flex min-h-[36px] items-center justify-center gap-2 rounded-lg px-3.5 font-medium transition-colors',
+        'mv-options-button inline-flex min-h-[36px] items-center justify-center gap-2 rounded-lg px-3.5 font-medium transition-colors',
         'text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--tab-options-focus-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--tab-options-card-bg)]',
         'disabled:cursor-not-allowed disabled:opacity-60',
         size === 'sm' ? 'text-xs' : 'text-sm',
@@ -49,6 +54,7 @@ export function Button({
       ].join(' ')}
       {...rest}
     >
+      {glass && <GlassSurface />}
       {loading ? (
         <span
           aria-hidden="true"

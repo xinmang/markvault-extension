@@ -19,7 +19,7 @@ export function SettingsCard({ title, description, icon, children, footer, aside
   return (
     <section
       className={[
-        'rounded-2xl border border-[color:var(--tab-options-card-border)] bg-[color:var(--tab-options-card-bg)] shadow-sm backdrop-blur',
+        'mv-options-card mv-glass-surface rounded-2xl border border-[color:var(--tab-options-card-border)] bg-[color:var(--tab-options-card-bg)] shadow-sm backdrop-blur',
         className ?? '',
       ].join(' ')}
     >

@@ -5,7 +5,7 @@
 import { forwardRef, type InputHTMLAttributes } from 'react';
 
 export const inputClassName = [
-  'w-full min-h-[40px] rounded-lg border border-[color:var(--tab-options-button-border)]',
+  'mv-options-input w-full min-h-[40px] rounded-lg border border-[color:var(--tab-options-button-border)]',
   'bg-[color:var(--tab-options-card-bg)] px-3 py-2 text-sm text-[color:var(--tab-options-title)]',
   'placeholder:text-[color:var(--tab-options-text-muted)]',
   'focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--tab-options-focus-blue)] focus-visible:border-[color:var(--tab-options-focus-blue)]',

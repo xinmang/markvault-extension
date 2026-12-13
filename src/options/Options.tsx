@@ -5,6 +5,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useGlassEffects } from '@/components/LiquidGlass';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { SuccessMessage } from '@/components/SuccessMessage';
 import { t } from '@/lib/i18n';
@@ -61,6 +62,7 @@ export function Options() {
     formatDate,
   } = useOptionsForm();
 
+  const glass = useGlassEffects(formData.themeStyle);
   const [section, setSection] = useState<SectionId>(readSectionFromHash);
   const [saving, setSaving] = useState(false);
 
@@ -109,7 +111,7 @@ export function Options() {
 
   if (!loaded) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[color:var(--tab-options-page-bg-via)]">
+      <div className="mv-glass-canvas flex min-h-screen items-center justify-center bg-[color:var(--tab-options-page-bg-via)]">
         <div
           className="h-8 w-8 animate-spin rounded-full border-2 border-[color:var(--tab-options-text-muted)] border-t-transparent"
           role="status"
@@ -120,10 +122,13 @@ export function Options() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-[var(--tab-options-page-bg-from)] via-[var(--tab-options-page-bg-via)] to-[var(--tab-options-page-bg-to)]">
+    <div
+      data-dirty={isDirty}
+      className="mv-options mv-glass-canvas min-h-screen w-full bg-[color:var(--tab-options-page-bg-via)]"
+    >
       {/* 通知：固定在顶部居中 */}
       <div className="pointer-events-none fixed left-0 right-0 top-[60px] z-50 flex justify-center px-4 pt-2">
-        <div className="pointer-events-auto w-full max-w-md space-y-2">
+        <div className="mv-options-notices pointer-events-auto w-full max-w-md space-y-2">
           {error && <ErrorMessage message={error} onDismiss={() => setError(null)} />}
           {successMessage && <SuccessMessage message={successMessage} onDismiss={() => setSuccessMessage(null)} />}
         </div>
@@ -135,7 +140,7 @@ export function Options() {
         aiDescriptionModel={descriptionModel}
       />
 
-      <div className="mx-auto max-w-[1100px] px-4 pb-32 pt-6 sm:px-6">
+      <div className="mv-options-body mx-auto max-w-[1100px] px-4 pb-32 pt-6 sm:px-6">
         <div className="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
           <SideNav active={section} onSelect={selectSection} />
 
@@ -233,6 +238,7 @@ export function Options() {
 
             {section === 'appearance' && (
               <AppearanceSection
+                glass={glass}
                 theme={formData.theme}
                 themeStyle={formData.themeStyle}
                 tagTheme={formData.tagTheme}
@@ -263,6 +269,7 @@ export function Options() {
       </div>
 
       <SaveBar
+        glass={glass}
         visible={isDirty}
         saving={saving}
         onDiscard={discardChanges}
