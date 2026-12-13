@@ -148,15 +148,15 @@ export class BookmarksAPI extends TMarksClient {
    * DELETE /api/tab/bookmarks/:id
    */
   async deleteBookmark(id: string): Promise<void> {
-    return this.delete<void>(`/tab/bookmarks/${id}`);
+    return this.delete<void>(`/tab/bookmarks/${encodeURIComponent(id)}`);
   }
 
   /**
    * 软删除书签（移入回收站）
-   * PATCH /api/tab/bookmarks/:id/trash
+   * MarkVault 的普通删除即移入回收站，永久删除有独立接口。
    */
   async trashBookmark(id: string): Promise<void> {
-    return this.patch<void>(`/tab/bookmarks/${id}/trash`, {});
+    return this.deleteBookmark(id);
   }
 
   /**

@@ -1,3 +1,4 @@
+import { isMarkVaultPage } from '@/lib/utils/markvault-events';
 import { setupPageNotes } from '../page-notes';
 /**
  * 消息处理器
@@ -27,6 +28,16 @@ export function setupMessageHandler() {
       _sender: chrome.runtime.MessageSender,
       sendResponse: (response: MessageResponse) => void
     ) => {
+      if (message.type === 'TMARKS_WEB_DATA_CHANGED') {
+        // 标签页可能已导航到其他站点，派发事件前再次核对当前页面。
+        const base = (message.payload as { base?: string } | undefined)?.base;
+        if (base && isMarkVaultPage(location.href, base)) {
+          window.dispatchEvent(new Event('markvault:data-changed'));
+          sendResponse({ success: true });
+        }
+        return false;
+      }
+
       // 心跳响应
       if (message.type === 'PING') {
         try {

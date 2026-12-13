@@ -15,6 +15,7 @@ import { logger } from '@/lib/utils/logger';
 import { normalizeApiUrl } from '@/lib/constants/urls';
 import type { BookmarkScreenshot, UploadScreenshotRequest } from '@/lib/api/screenshots';
 
+import { notifyMarkVaultChanged } from '@/lib/utils/markvault-events';
 export interface ExistingBookmarkData {
   id: string;
   title: string;
@@ -79,28 +80,7 @@ export class BookmarkAPIClient {
   }
 
   private async notifyWebAppDataChanged(): Promise<void> {
-    if (!this.webBaseUrl) {
-      return;
-    }
-
-    try {
-      const tabs = await chrome.tabs.query({ url: [`${this.webBaseUrl}/*`] });
-      await Promise.all(
-        (tabs || [])
-          .filter(t => typeof t.id === 'number')
-          .map(t =>
-            chrome.tabs.sendMessage(t.id as number, {
-              type: 'TMARKS_WEB_DATA_CHANGED',
-              payload: { timestamp: Date.now() }
-            }).catch((error) => {
-              logger.error('[BookmarkAPI] Failed to notify tab:', t.id, error);
-            })
-          )
-      );
-    } catch (error) {
-      logger.error('[BookmarkAPI] Failed to notify web app:', error);
-      // ignore
-    }
+    if (this.webBaseUrl) await notifyMarkVaultChanged(this.webBaseUrl);
   }
 
   private async ensureClient(): Promise<ReturnType<typeof createTMarksClient>> {
@@ -268,8 +248,7 @@ export class BookmarkAPIClient {
       if (isExisting) {
         const existing = response.data.bookmark;
         logger.log('[BookmarkAPI] 书签已存在:', existing.id);
-        await this.notifyWebAppDataChanged();
-        // Return the full bookmark data for the dialog
+        // 重复收藏不会修改主站记录，直接展示对话框。
         return {
           id: existing.id,
           isExisting,
