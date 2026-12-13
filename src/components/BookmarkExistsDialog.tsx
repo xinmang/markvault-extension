@@ -114,7 +114,11 @@ export function BookmarkExistsDialog({
         {/* Content */}
         <div className="px-6 py-4 space-y-4">
           {/* Existing bookmark info */}
-          <BookmarkInfo bookmark={bookmark} tmarksUrl={state.tmarksUrl} />
+          <BookmarkInfo
+            key={bookmark.id}
+            bookmark={bookmark}
+            disabled={!state.isVisible || state.isProcessing}
+          />
 
           {/* New tags hint */}
           {hasNewTags && (

@@ -12,6 +12,8 @@ export interface Snapshot {
   content_hash: string;
   snapshot_title: string;
   is_latest: boolean;
+  /** 主站生成的临时签名地址，仅在用户查看时使用。 */
+  view_url: string;
   created_at: string;
 }
 
@@ -71,8 +73,13 @@ export class SnapshotsAPI extends TMarksClient {
    * 获取书签的快照列表
    * GET /api/tab/bookmarks/:id/snapshots
    */
-  async getSnapshots(bookmarkId: string): Promise<SnapshotsListResponse> {
-    return this.get<SnapshotsListResponse>(`/tab/bookmarks/${bookmarkId}/snapshots`);
+  async getSnapshots(bookmarkId: string, signal?: AbortSignal): Promise<SnapshotsListResponse> {
+    return this.request<SnapshotsListResponse>(`/tab/bookmarks/${encodeURIComponent(bookmarkId)}/snapshots`, {
+      method: 'GET',
+      redirect: 'error',
+      cache: 'no-store',
+      signal,
+    });
   }
 
   /**
