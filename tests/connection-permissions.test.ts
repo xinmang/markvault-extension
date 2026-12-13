@@ -71,7 +71,17 @@ describe('只读权限清单', () => {
       { label: 'options_permissions_edit_note', missing: ['bookmarks.update'] },
       { label: 'options_permissions_collect', missing: ['tab_groups.create'] },
       { label: 'options_permissions_append_group', missing: ['tab_groups.read', 'tab_groups.update'] },
+      { label: 'options_permissions_tab_read', missing: ['tab_groups.read'] },
+      { label: 'options_permissions_tab_append', missing: ['tab_groups.read', 'tab_groups.note'] },
+      { label: 'options_permissions_tab_manage', missing: ['tab_groups.read', 'tab_groups.update'] },
     ])
+  })
+
+  it('标签页备注与书签备注分开授权，追加无需更新权限', () => {
+    const checks = checkPermissions(['bookmarks.*', 'tab_groups.read', 'tab_groups.note'])!
+    expect(checks).toContainEqual({ label: 'options_permissions_tab_read', missing: [] })
+    expect(checks).toContainEqual({ label: 'options_permissions_tab_append', missing: [] })
+    expect(checks).toContainEqual({ label: 'options_permissions_tab_manage', missing: ['tab_groups.update'] })
   })
 
   it('只有书签创建权限不能在弹窗保存，自动建标签还需创建标签权限', () => {
@@ -98,7 +108,7 @@ describe('只读权限清单', () => {
     expect(url).toBe('https://vault.example/team/api/tab/me')
     expect(init?.method).toBe('GET')
     expect(init?.body).toBeUndefined()
-    expect(view.container.querySelectorAll('dt')).toHaveLength(8)
+    expect(view.container.querySelectorAll('dt')).toHaveLength(11)
     expect(view.container.textContent).toContain('示例账号')
     expect(view.container.textContent).not.toContain('options_permissions_limited')
     expect(view.container.textContent).not.toContain(site.apiKey)
@@ -120,7 +130,7 @@ describe('只读权限清单', () => {
     await act(view.test)
     expect(view.container.textContent).toContain('options_permissions_limited')
     expect(view.container.textContent).toContain('tags.assign')
-    expect(view.container.querySelectorAll('dd code')).toHaveLength(8)
+    expect(view.container.querySelectorAll('dd code')).toHaveLength(11)
   })
 
   it('缺少 user.read 时显示专项提示，不推断其他权限也不误报密钥无效', async () => {

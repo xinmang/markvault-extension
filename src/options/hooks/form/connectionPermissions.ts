@@ -15,6 +15,9 @@ const features = [
   ['options_permissions_edit_note', ['bookmarks.read', 'bookmarks.update']],
   ['options_permissions_collect', ['tab_groups.create']],
   ['options_permissions_append_group', ['tab_groups.read', 'tab_groups.update']],
+  ['options_permissions_tab_read', ['tab_groups.read']],
+  ['options_permissions_tab_append', ['tab_groups.read', 'tab_groups.note']],
+  ['options_permissions_tab_manage', ['tab_groups.read', 'tab_groups.update']],
 ] as const
 
 /** 未返回清单与明确返回空清单含义不同，不能把未知权限当成缺失。 */
