@@ -59,6 +59,14 @@ MarkVault 0.1.10 支持给组内的单个标签页添加私人备注。每条最
 - 主站先保存标签页，再逐条接收备注。如果备注未确认写入，请先核对主站，再点击「重试备注」。扩展只重试能确认归属的备注，未能匹配的内容请复制后手动添加。
 - 草稿只在本次弹窗中保留。关闭弹窗、返回首页或更换连接前，请复制需要保留的草稿。带备注的收纳需要连接主站。
 
+## 外观主题
+
+打开扩展设置的**外观 → 主题样式**，选择「液态玻璃」即可预览。点击「放弃」恢复原样，点击「保存」后，已打开的扩展弹窗和新标签页也会更新。主题可以跟随系统，或固定为浅色、深色。原有壁纸和快捷入口会保留。
+
+液态玻璃默认关闭，与主站的主题设置相互独立。浅色和深色使用中性底色。弹窗图标与操作按钮、外观页的分段选择器和保存按钮、新标签页搜索框会按需加载扩展内置的 [Liquid Glass UI](https://liquidglass.onemorethink.dev/docs) 绘制层。未启用 WebGL2 时，控件仍可使用。系统要求减少透明度、提高对比度或强制配色时，扩展关闭玻璃绘制并使用实色面板。
+
+绘制层采用上游 [ce60ac1](https://github.com/bilalgursen/liquid-glass/tree/ce60ac1563d41a28db965233eeb793e6608b7774/src/components/liquid-glass) 的 `GlassLayer`、`GlassLens` 及其引擎。源码保留在 `src/components/liquid-glass/`，扩展侧的适配放在 `src/components/LiquidGlass.tsx`。安装包包含[上游 MIT 许可](public/liquid-glass-LICENSE.txt)。
+
 ## 权限与数据
 
 权限以 [manifest.json](manifest.json) 为准：storage、tabs、scripting、bookmarks、notifications、alarms、offscreen，以及用于网页提取、连接实例和 AI 服务的 HTTP/HTTPS 访问。
