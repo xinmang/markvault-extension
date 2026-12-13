@@ -67,12 +67,14 @@ describe('书签备注显示范围', () => {
   it('复用并发的收藏查询，保留 Linux Do 不同楼层的匹配规则', async () => {
     const api = new BookmarksAPI({ apiKey: 'test' });
     const saved = bookmark('topic', 'https://linux.do/t/abc/123/2');
+    const check = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ data: { exists: false } }));
     const get = vi.spyOn(api, 'getBookmarks')
       .mockResolvedValueOnce({ data: { bookmarks: [], meta } })
       .mockResolvedValueOnce({ data: { bookmarks: [saved], meta } });
     const page = 'https://linux.do/t/renamed/123/9';
     const [match, exists] = await Promise.all([api.findMatchingBookmark(page), api.hasMatchingUrl(page)]);
     expect([match?.id, exists]).toEqual(['topic', true]);
+    expect(check).toHaveBeenCalledTimes(1);
     expect(get).toHaveBeenCalledTimes(2);
   });
 

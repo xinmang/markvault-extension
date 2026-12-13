@@ -113,7 +113,7 @@ export class TMarksClient {
     }
 
     logger.log('[TMarksClient] 发起请求:', {
-      endpoint,
+      endpoint: endpoint.split('?')[0],
       method: options.method || 'GET',
     });
 
@@ -315,7 +315,7 @@ export class TMarksClient {
       code = 'INTERNAL_ERROR';
     }
 
-    logger.error('[TMarksClient] API 错误:', { status, code, message });
+    logger.error('[TMarksClient] API 错误:', { status, code });
     throw new TMarksAPIError(code, message, status, details, retryAfter);
   }
 }

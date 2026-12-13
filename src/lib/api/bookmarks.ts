@@ -4,7 +4,7 @@
  */
 
 import type { NoteText } from '@/types/page-notes';
-import { TMarksClient } from './client';
+import { TMarksAPIError, TMarksClient } from './client';
 import {
   getBookmarkUrlCandidateQuery,
   normalizeBookmarkUrlForMatch,
@@ -34,8 +34,7 @@ export class BookmarksAPI extends TMarksClient {
   /**
    * 按页面匹配键检查书签是否存在。
    *
-   * 优先按规范化 URL 查询，再按站点或主题 ID 扩大候选范围；所有候选最终
-   * 仍会比较页面匹配键，不会仅凭域名或主题 ID 判定。
+   * 先用原始网址精确查询，未命中时按规范化网址、站点或主题 ID 分页查找。
    */
   async findMatchingBookmark(url: string): Promise<TMarksBookmark | null> {
     const normalizedUrl = normalizeBookmarkUrlForMatch(url);
@@ -46,7 +45,8 @@ export class BookmarksAPI extends TMarksClient {
     // 工具栏、内容脚本就绪和标签页加载完成可能同时触发，复用进行中的查询。
     const pending = this.pendingMatches.get(normalizedUrl);
     if (pending) return pending;
-    const search = this.searchForMatch(normalizedUrl).finally(() => this.pendingMatches.delete(normalizedUrl));
+    const search = this.searchForMatch(url.trim(), normalizedUrl)
+      .finally(() => this.pendingMatches.delete(normalizedUrl));
     this.pendingMatches.set(normalizedUrl, search);
     return search;
   }
@@ -55,7 +55,24 @@ export class BookmarksAPI extends TMarksClient {
     return Boolean(await this.findMatchingBookmark(url));
   }
 
-  private async searchForMatch(normalizedUrl: string): Promise<TMarksBookmark | null> {
+  private async searchForMatch(url: string, normalizedUrl: string): Promise<TMarksBookmark | null> {
+    const matches = (bookmark: TMarksBookmark) => Boolean(bookmark?.id) && !bookmark.deleted_at
+      && typeof bookmark.url === 'string' && normalizeBookmarkUrlForMatch(bookmark.url) === normalizedUrl;
+
+    try {
+      const response = await this.get<{ data: { exists: boolean; bookmark?: TMarksBookmark } }>(
+        '/tab/bookmarks/check-url', { url }
+      );
+      const data = response?.data;
+      if (data?.exists === true && data.bookmark && matches(data.bookmark)) return data.bookmark;
+    } catch (error) {
+      // 仅在旧服务缺少此接口时回退，避免鉴权、限流或网络故障触发更多请求。
+      if (!(error instanceof TMarksAPIError) || ![404, 405, 501].includes(error.status)
+        || error.isAuthError() || error.isRateLimitError()) {
+        throw error;
+      }
+    }
+
     const candidateQuery = getBookmarkUrlCandidateQuery(normalizedUrl);
     const queries = Array.from(
       new Set([normalizedUrl.slice(0, 500), candidateQuery].filter((query): query is string => Boolean(query)))
@@ -72,7 +89,7 @@ export class BookmarksAPI extends TMarksClient {
         });
         const bookmarks = response?.data?.bookmarks ?? [];
 
-        const match = bookmarks.find((bookmark) => normalizeBookmarkUrlForMatch(bookmark.url) === normalizedUrl);
+        const match = bookmarks.find(matches);
         if (match) return match;
 
         cursor = response?.data?.meta?.has_more
