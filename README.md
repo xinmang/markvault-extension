@@ -86,7 +86,7 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-Versions start at `0.1.0`, and every commit increments the last segment (`0.1.1`, `0.1.2`, …). Each segment must be an integer from 0 to 65535 without leading zeros.
+Group related changes into commits. Starting at `0.1.0`, increment the last segment once per release (`0.1.1`, `0.1.2`, …). Pushes to `main` that keep a previously released version still run checks and builds but skip publication. Each segment must be an integer from 0 to 65535 without leading zeros.
 
 ## License
 

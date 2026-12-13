@@ -94,6 +94,11 @@ jobs:
             git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}" >/dev/null 2>&1
             TAG_COMMIT=$(git rev-list -n 1 "refs/tags/${TAG}")
             if [ "$TAG_COMMIT" != "$COMMIT_SHA" ]; then
+              # 沿用已发布版本的日常提交只做构建和测试，不覆盖原发布产物。
+              if [ "$REF_TYPE" = "branch" ] && git merge-base --is-ancestor "$TAG_COMMIT" "$COMMIT_SHA"; then
+                echo "版本 ${VERSION} 已发布，跳过本次发布。"
+                exit 0
+              fi
               echo "标签 ${TAG} 已指向 ${TAG_COMMIT}，与当前提交 ${COMMIT_SHA} 不一致；请递增版本。" >&2
               exit 1
             fi
